@@ -1,1022 +1,941 @@
-<p align="center">
-  <img src="docs/assets/swiggy-sync-banner.png" alt="Swiggy Sync — Orchestrator AI" width="800" />
-</p>
+﻿# Swiggy AI Concierge for WhatsApp (Swiggy Sync)
 
-<h1 align="center">Swiggy Sync — Orchestrator AI</h1>
+Authoritative engineering specification for a WhatsApp-first AI agent built on Swiggy Builders Club MCP.
 
-<p align="center">
-  <strong>A Unified Conversational Commerce Engine for WhatsApp</strong><br/>
-  <em>Consolidating Swiggy Food · Swiggy Instamart · Swiggy Dineout into a Single Intelligent Thread</em>
-</p>
+Swiggy AI Concierge for WhatsApp is a conversational commerce assistant that lets users order food, buy groceries, and reserve restaurant tables through WhatsApp. It uses Gemini for natural-language understanding and Swiggy MCP as the authoritative commerce layer across Food, Instamart, and Dineout.
 
-<p align="center">
-  <a href="#architecture"><img src="https://img.shields.io/badge/Architecture-MCP_Orchestration-blueviolet?style=for-the-badge" alt="Architecture" /></a>
-  <a href="#tech-stack"><img src="https://img.shields.io/badge/Stack-Python_|_FastAPI_|_LangChain-brightgreen?style=for-the-badge" alt="Tech Stack" /></a>
-  <a href="#license"><img src="https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge" alt="License" /></a>
-  <a href="#status"><img src="https://img.shields.io/badge/Status-Active_Development-orange?style=for-the-badge" alt="Status" /></a>
-</p>
-
----
+The product architecture supports all three Swiggy MCP domains. Development is incremental: the shared platform and Food journey are implemented first, followed by Instamart, Dineout, and cross-domain orchestration.
 
 ## Table of Contents
 
-- [1. Project Overview](#1-project-overview)
-  - [1.1 The Problem](#11-the-problem)
-  - [1.2 The Solution](#12-the-solution)
-  - [1.3 MCP Consolidation at a Glance](#13-mcp-consolidation-at-a-glance)
-- [2. Core Features & Service Map](#2-core-features--service-map)
-  - [2.1 Unified MCP Tool Registry](#21-unified-mcp-tool-registry)
-  - [2.2 Conversational Cross-Selling Engine](#22-conversational-cross-selling-engine)
-  - [2.3 Collaborative Cart Building](#23-collaborative-cart-building)
-- [3. System Architecture](#3-system-architecture)
-  - [3.1 High-Level Architectural Flow](#31-high-level-architectural-flow)
-  - [3.2 Intent-Splitting Layer — Deep Dive](#32-intent-splitting-layer--deep-dive)
-  - [3.3 Asynchronous Stream Aggregation](#33-asynchronous-stream-aggregation)
-  - [3.4 State Synchronization Protocol](#34-state-synchronization-protocol)
-- [4. Authentication & Secure Payments](#4-authentication--secure-payments)
-  - [4.1 Compliance Posture — Swiggy Hard Nos](#41-compliance-posture--swiggy-hard-nos)
-  - [4.2 Account Linking via OAuth 2.1](#42-account-linking-via-oauth-21)
-  - [4.3 Secure Payment Handoff Architecture](#43-secure-payment-handoff-architecture)
-- [5. Tech Stack Breakdown](#5-tech-stack-breakdown)
-- [6. Installation & Setup Roadmap](#6-installation--setup-roadmap)
-  - [6.1 Prerequisites](#61-prerequisites)
-  - [6.2 Local Development Setup](#62-local-development-setup)
-  - [6.3 Environment Variables](#63-environment-variables)
-  - [6.4 Running the Development Server](#64-running-the-development-server)
-  - [6.5 Webhook Registration](#65-webhook-registration)
-- [7. Project Structure](#7-project-structure)
-- [8. API Reference — MCP JSON-RPC Interface](#8-api-reference--mcp-json-rpc-interface)
-- [9. Deployment](#9-deployment)
-- [10. Roadmap](#10-roadmap)
-- [11. Contributing](#11-contributing)
-- [12. License](#12-license)
-- [13. Acknowledgements](#13-acknowledgements)
+1. [Executive Summary](#executive-summary)
+2. [Product Vision](#product-vision)
+3. [Platform Alignment and Non-Negotiable Constraints](#platform-alignment-and-non-negotiable-constraints)
+4. [Documentation Validation and Trust Levels](#documentation-validation-and-trust-levels)
+5. [User Experience](#user-experience)
+6. [Complete Conversation Flow](#complete-conversation-flow)
+7. [AI Reasoning Pipeline](#ai-reasoning-pipeline)
+8. [Product Scope and Implementation Status](#product-scope-and-implementation-status)
+9. [Swiggy MCP Architecture](#swiggy-mcp-architecture)
+10. [WhatsApp Architecture](#whatsapp-architecture)
+11. [System Architecture](#system-architecture)
+12. [Session Management](#session-management)
+13. [Memory and Personalization](#memory-and-personalization)
+14. [Agent Capabilities](#agent-capabilities)
+15. [Multi-Intent Execution](#multi-intent-execution)
+16. [Error Recovery](#error-recovery)
+17. [Security Model](#security-model)
+18. [Engineering Principles](#engineering-principles)
+19. [Tech Stack](#tech-stack)
+20. [Codebase Documentation](#codebase-documentation)
+21. [Deployment and Operations](#deployment-and-operations)
+22. [Development Roadmap](#development-roadmap)
+23. [Appendix](#appendix)
 
 ---
 
-## 1. Project Overview
+## Executive Summary
 
-### 1.1 The Problem
+### What is Swiggy Sync?
 
-Modern super-apps suffer from an internal paradox: the more services they aggregate, the more *fragmented* the user experience becomes. Swiggy today operates three distinct verticals — **Food Delivery**, **Instamart** (instant grocery and essentials delivery), and **Dineout** (restaurant table reservations) — each with its own navigation hierarchy, search paradigm, and checkout funnel inside a single mobile application.
+Swiggy Sync is a conversational orchestration layer that allows users to order food, buy groceries, and book restaurant tables from WhatsApp by chatting naturally.
 
-The consequences are measurable:
+Swiggy Sync does not replace Swiggy commerce systems. It uses Swiggy Builders Club MCP servers as the execution backend.
 
-| Pain Point | Impact |
+### Why was it built?
+
+Existing commerce flows require users to navigate multiple screens and verticals. This project replaces navigation-heavy flows with a conversation-first interface.
+
+### Who is it for?
+
+- Developers building production-grade commerce agents on Swiggy MCP
+- End users who prefer messaging over app navigation
+- Teams validating conversational commerce UX before production rollout
+
+### What problem does it solve?
+
+- Reduces friction across Food, Instamart, and Dineout workflows
+- Handles natural language intent in a single thread
+- Routes requests to the correct Swiggy MCP tools without requiring users to understand service boundaries
+
+### Why conversational commerce?
+
+Conversation enables:
+
+- lower cognitive effort ("I want biryani under INR 300")
+- context continuity ("same as last time", "use office address")
+- compound requests ("book dinner and send groceries home")
+
+---
+
+## Product Vision
+
+This project is not a generic chatbot.
+
+It is a conversational commerce platform with the UX target of a personal assistant:
+
+- users express intent naturally
+- AI clarifies only when needed
+- Swiggy executes transactions
+- user receives concise, actionable responses
+
+The user should feel they are chatting with an assistant, not operating an app menu tree.
+
+---
+
+## Product Scope and Implementation Status
+
+### Full product scope
+
+- Food ordering
+- Instamart grocery ordering
+- Dineout table booking
+- order and delivery tracking
+- cart management
+- address and location resolution
+- coupons and deals where supported
+- natural-language recommendations
+- multi-domain requests
+- personalization
+- WhatsApp conversational interaction
+
+### Implementation sequence
+
+No runtime implementation exists yet. The first implementation milestone focuses on Food as the initial end-to-end commerce vertical, after the shared platform foundation is in place.
+
+| Module | Product role | Status |
+|---|---|---|
+| Shared platform foundation | Required for all domains | Designed; not implemented |
+| Food domain | First complete commerce module | Planned first; not implemented |
+| Instamart domain | Planned core product module | Planned after Food; not implemented |
+| Dineout domain | Planned core product module | Planned after Instamart; not implemented |
+| Multi-domain orchestration | Planned product capability | Planned after individual domain flows are stable |
+| Voice, multilingual speech, group ordering, collaborative carts, proactive recommendations, autonomous event planning | Enhancements beyond core domain implementation | Future enhancement |
+
+---
+
+## Platform Alignment and Non-Negotiable Constraints
+
+This repository must stay aligned with Swiggy Builders Club source-of-truth documentation.
+
+### Contractual boundaries
+
+1. Never invent tools, parameters, endpoints, or error codes.
+2. Never use undocumented APIs.
+3. Never bypass Swiggy MCP for commerce operations.
+4. Use OAuth 2.1 + PKCE for auth; no static API key flow.
+5. Treat MCP responses as factual truth for prices, menus, availability, ETA, and offers.
+6. Treat Dynamic Client Registration (`POST /auth/register`) as part of OAuth onboarding; do not require manually-issued static client secrets for developer flow.
+
+### Service ownership model
+
+| Layer | Responsibility |
 |---|---|
-| **App Fatigue** | Users abandon multi-step flows when switching between Food, Instamart, and Dineout tabs. Average session depth drops 38% when the user's intent spans more than one vertical. |
-| **Disjointed Navigation** | A user who wants to "order party snacks *and* book a dinner table" must execute two entirely independent workflows with no shared context, no cross-vertical cart awareness, and no unified confirmation. |
-| **Zero Intra-Ecosystem Automation** | There is no mechanism to express a compound, multi-service intent in a single interaction. The cognitive load is entirely on the user to decompose their own request into vertical-specific actions. |
-| **Accessibility Gap** | Voice-first and text-first users (especially in Tier-2 and Tier-3 markets) have no natural-language entry point into Swiggy's service graph. |
-
-### 1.2 The Solution
-
-**Swiggy Sync (Orchestrator AI)** is an intelligent conversational commerce layer deployed over the **WhatsApp Business Cloud API**. It is not a chatbot. It is a **Stateless Orchestration Node** that sits between the user's natural-language input and Swiggy's production MCP (Model Context Protocol) infrastructure, converting unconstrained human intent into structured, multi-service API execution plans.
-
-A single WhatsApp message such as:
-
-> *"Book a table for 4 at a rooftop North Indian place for tonight 8 PM, and also get 2 bottles of Coca-Cola and a pack of Lays delivered to my home right now."*
-
-is decomposed by the **Intent Parsing Engine** into two parallel execution streams — one targeting `Dineout` tools and the other targeting `Instamart` tools — with results aggregated into a single coherent reply within the same conversation thread.
-
-### 1.3 MCP Consolidation at a Glance
-
-Swiggy exposes its capabilities through **three dedicated MCP servers**, each implementing the JSON-RPC 2.0 transport specification. Swiggy Sync consolidates all three into a single orchestration surface.
-
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│                     SWIGGY MCP ECOSYSTEM                            │
-│                                                                     │
-│   ┌───────────────┐   ┌──────────────────┐   ┌──────────────────┐  │
-│   │  MCP Server 1 │   │  MCP Server 2    │   │  MCP Server 3    │  │
-│   │  Swiggy Food  │   │  Swiggy Instamart│   │  Swiggy Dineout  │  │
-│   │  (7 tools)    │   │  (6 tools)       │   │  (5 tools)       │  │
-│   └───────┬───────┘   └────────┬─────────┘   └────────┬─────────┘  │
-│           │                    │                       │            │
-│           └────────────────────┼───────────────────────┘            │
-│                                │                                    │
-│                    ┌───────────▼───────────┐                        │
-│                    │   SWIGGY SYNC         │                        │
-│                    │   Orchestrator AI     │                        │
-│                    │   (35 tools unified)  │                        │
-│                    └───────────┬───────────┘                        │
-│                                │                                    │
-│                    ┌───────────▼───────────┐                        │
-│                    │  WhatsApp Business    │                        │
-│                    │  Cloud API Gateway    │                        │
-│                    └──────────────────────-┘                        │
-└─────────────────────────────────────────────────────────────────────┘
-```
-
-**Total Unified Tool Surface:** 35 tools across 3 MCP servers, routed through a single conversational interface.
+| WhatsApp | Communication surface only |
+| Backend Orchestrator | Sessioning, routing, tool orchestration, formatting |
+| Gemini | Intent parsing, entity extraction, tool planning, summarization |
+| Swiggy MCP | Commerce execution and authoritative data |
 
 ---
 
-## 2. Core Features & Service Map
+## Documentation Validation and Trust Levels
 
-### 2.1 Unified MCP Tool Registry
+### Trust labels used in this README
 
-Every tool exposed by Swiggy's MCP platform is registered inside the Orchestrator's **Tool Registry**. The following table provides an exhaustive service-to-tool mapping:
+| Label | Meaning |
+|---|---|
+| **Verified** | Confirmed from official Swiggy Builders Club docs |
+| **Inferred (Project Architecture)** | Design choice for this project, not claimed as Swiggy platform behavior |
+| **Planned Core Module** | Part of this product scope, but not implemented yet |
+| **Future Enhancement** | Beyond the planned Food, Instamart, Dineout, and multi-domain core |
 
-#### Swiggy Food — MCP Server 1 (7 Tools)
+### Validation matrix (Swiggy-sensitive claims)
 
-| Tool Identifier | Capability | Example User Intent |
+| Area | Status | Notes / Source |
 |---|---|---|
-| `search_restaurants` | Full-text and filter-based restaurant discovery (cuisine, rating, delivery time, offers) | *"Show me top-rated biryani places near me"* |
-| `search_menu` | Cross-restaurant menu item search with fuzzy matching | *"Who has the best butter chicken under ₹400?"* |
-| `get_restaurant_menu` | Retrieve the full structured menu for a specific restaurant entity | *"Show me the menu for Behrouz Biryani"* |
-| `update_food_cart` | Add, remove, or modify item quantities in the active food delivery cart | *"Add 2 Hyderabadi Biryanis and 1 Gulab Jamun"* |
-| `get_food_cart` | Return the current cart state including item breakdown, taxes, and delivery fee | *"What's in my cart right now?"* |
-| `place_food_order` | Finalize and submit the food delivery order to the fulfillment pipeline | *"Place this order to my home address"* |
-| `track_food_order` | Real-time order tracking with rider location, ETA, and stage transitions | *"Where's my food?"* |
+| Server count and endpoint mapping (`food`, `im`, `dineout`) | **Verified** | Builders Reference index |
+| Tool counts (14 / 13 / 8) and names | **Verified** | Per-server reference pages |
+| OAuth 2.1 + PKCE | **Verified** | Authenticate |
+| Dynamic Client Registration | **Verified** | Authenticate (`POST /auth/register`) |
+| No static API key model | **Verified** | Build an agent |
+| Access token lifetime (5 days) | **Verified** | Authenticate |
+| Refresh token not wired in v1.0 | **Verified** | Authenticate + Build an agent |
+| 401 re-auth behavior / JSON-RPC `-32001` | **Verified** | Build an agent + Ship to production |
+| Non-idempotent order placement tools | **Verified** | Ship to production |
+| WhatsApp interaction model and conversation state machine | **Inferred (Project Architecture)** | Product/backend design |
+| Gemini reasoning role | **Inferred (Project Architecture)** | Model choice; not Swiggy requirement |
+| Food, Instamart, Dineout product scope | **Planned Core Module** | Product decision; implementation is phased |
+| Cross-sell/group/proactive memory features | **Future Enhancement** | Not asserted as shipped platform features |
 
-#### Swiggy Instamart — MCP Server 2 (6 Tools)
+### Correction policy
 
-| Tool Identifier | Capability | Example User Intent |
-|---|---|---|
-| `search_products` | Instant grocery/essentials product search with category and brand filters | *"Find Amul butter and brown bread"* |
-| `update_cart` | Modify the Instamart cart contents (add/remove/update quantity) | *"Add 2 packs of Maggi noodles"* |
-| `get_cart` | Retrieve the current Instamart cart with pricing and availability status | *"Show me my grocery cart"* |
-| `checkout` | Initiate the Instamart checkout flow; returns a secure deep-link payload | *"Checkout my grocery order"* |
-| `track_order` | Track an active Instamart delivery with real-time status and ETA | *"Track my Instamart order"* |
-| `get_orders` | Retrieve order history for the authenticated Instamart user profile | *"Show my past Instamart orders"* |
-
-#### Swiggy Dineout — MCP Server 3 (5 Tools)
-
-| Tool Identifier | Capability | Example User Intent |
-|---|---|---|
-| `search_restaurants_dineout` | Discover dine-in restaurants with filters for cuisine, location, ambiance, offers | *"Find a rooftop Italian restaurant in Koramangala"* |
-| `get_restaurant_details` | Retrieve detailed restaurant metadata: photos, reviews, average cost, facilities | *"Tell me more about The Fatty Bao"* |
-| `get_available_slots` | Query real-time table availability for a given date, time, and party size | *"Any tables for 4 at 8 PM tonight?"* |
-| `book_table` | Confirm and lock a table reservation for the specified slot | *"Book that 8 PM slot"* |
-| `get_booking_status` | Retrieve the current status of an active or upcoming table reservation | *"Is my reservation confirmed?"* |
+- If a statement is not in official docs, it is marked **Inferred (Project Architecture)**, **Planned Core Module**, or **Future Enhancement**.
+- This README must not present inference as official Swiggy capability.
 
 ---
 
-### 2.2 Conversational Cross-Selling Engine
+## User Experience
 
-Swiggy Sync implements a **Contextual Cross-Sell Pipeline** that monitors active conversation state and injects high-relevance cross-vertical suggestions based on situational triggers.
+### UX principles
 
-| Trigger Context | Cross-Sell Action | Target Vertical |
-|---|---|---|
-| User books a Dineout table but weather API reports heavy rain at reservation time | Agent proactively suggests converting to a food delivery order from the same restaurant (if available on Swiggy Food) | Food ← Dineout |
-| User adds party snacks to an Instamart cart | Agent suggests nearby Dineout venues with party packages or private dining | Dineout ← Instamart |
-| User places a late-night food order for > 3 items | Agent suggests adding beverages or desserts from Instamart for faster delivery | Instamart ← Food |
-| User inquires about a restaurant on Food delivery | Agent surfaces Dineout availability if the restaurant has dine-in options with active offers | Dineout ← Food |
+- Ask less, infer more (only when confidence is safe)
+- Confirm before irreversible actions (place order, checkout, booking)
+- Keep responses short and decisive
+- Offer smart choices (cheapest, fastest, highest-rated)
+- Preserve continuity across turns
 
-Cross-sell suggestions are **non-blocking** — they are presented as optional interactive buttons below the primary response. The user is never forced into a secondary vertical.
+### Example: Food ordering flow
 
-### 2.3 Collaborative Cart Building
+```text
+User: I want chicken biryani.
+Agent: Sure. Use your Home address?
+User: Yes.
+Agent: Top options near Home:
+1) Paradise Biryani - INR 299 - 4.5 - 30 min
+2) Mehfil - INR 269 - 4.3 - 35 min
+3) Bawarchi - INR 349 - 4.6 - 28 min
+User: Cheapest one.
+Agent: From Mehfil:
+1) Chicken Dum Biryani - INR 269
+2) Special Chicken Biryani - INR 329
+User: First one, quantity 1.
+Agent: Coupon SAVE50 available. Total INR 219, COD. Place order?
+User: Yes.
+Agent: Order placed. ETA about 32 minutes.
+```
 
-Swiggy Sync supports a **multi-participant cart session** over WhatsApp group threads:
+### Example: Instamart groceries
 
-1. **Session Initiation**: Any group member sends `@SwiggySync start group order` in a WhatsApp group.
-2. **Cart Binding**: The agent creates a shared cart scoped to the group thread and posts an interactive menu.
-3. **Individual Contributions**: Each group member adds items by replying to the thread. All additions are attributed to the contributing member.
-4. **Cart Aggregation**: The agent maintains a single consolidated cart with per-member item attribution.
-5. **Split Billing Awareness**: At checkout, the agent presents a per-member cost breakdown before generating the payment deep-link for the designated payer.
+```text
+User: Add bananas, milk, and bread.
+Agent: Using Home address. I found:
+- Bananas 1 kg
+- Toned milk 1 L
+- Whole wheat bread
+Add all to cart?
+```
+
+### Example: Dineout booking
+
+```text
+User: Book a table for 4 in Indiranagar tonight 8 pm.
+Agent: Found 3 available restaurants. Do you prefer budget, rating, or distance?
+```
+
+### Example: Mixed request
+
+```text
+User: Book dinner for tonight and send soft drinks home.
+Agent: Done in two steps:
+1) Dineout booking options at 8 pm
+2) Instamart drinks checkout for Home
+```
+
+### Example: Tracking and reorder
+
+```text
+User: Where is my order?
+Agent: Your food order is out for delivery. ETA 11 minutes.
+
+User: Same breakfast as yesterday.
+Agent: I can reorder your previous breakfast basket. Confirm?
+```
 
 ---
 
-## 3. System Architecture
+## Complete Conversation Flow
 
-### 3.1 High-Level Architectural Flow
+### Conversation state model
 
-```
-┌──────────────────────────────────────────────────────────────────────────────────┐
-│                          SWIGGY SYNC — SYSTEM ARCHITECTURE                       │
-└──────────────────────────────────────────────────────────────────────────────────┘
+Shared states:
 
-  ┌─────────────┐       HTTPS/TLS 1.3        ┌──────────────────────┐
-  │  WhatsApp   │ ◄──────────────────────────► │  Meta Cloud API      │
-  │  End User   │   E2E Encrypted Channel     │  Webhook Gateway     │
-  └─────────────┘                              └──────────┬───────────┘
-                                                          │
-                                                          │ POST /webhook
-                                                          │ (text | media | voice | interactive)
-                                                          ▼
-                                               ┌──────────────────────┐
-                                               │  INGRESS CONTROLLER  │
-                                               │  ─────────────────── │
-                                               │  • Signature Verify  │
-                                               │  • Rate Limiter      │
-                                               │  • Session Resolver  │
-                                               └──────────┬───────────┘
-                                                          │
-                                                          ▼
-                                               ┌──────────────────────┐
-                                               │  SESSION HYDRATION   │
-                                               │  ─────────────────── │
-                                               │  • User Auth State   │
-                                               │  • Conversation Ctx  │
-                                               │  • Active Carts Map  │
-                                               │  • Pending Orders    │
-                                               └──────────┬───────────┘
-                                                          │
-                                                          ▼
-                                  ┌────────────────────────────────────────────┐
-                                  │         INTENT PARSING ENGINE              │
-                                  │  ──────────────────────────────────────    │
-                                  │  LLM-Powered Natural Language Processor    │
-                                  │                                            │
-                                  │  1. Tokenize raw utterance                 │
-                                  │  2. Classify intent(s) — single or multi   │
-                                  │  3. Extract entities (cuisine, location,   │
-                                  │     quantity, time, party size, product)    │
-                                  │  4. Split compound prompts into discrete   │
-                                  │     execution units (Intent Atoms)         │
-                                  │  5. Resolve tool bindings per atom         │
-                                  └──────────┬─────────────┬───────────────────┘
-                                             │             │
-                              ┌──────────────┘             └──────────────┐
-                              ▼                                          ▼
-                   ┌─────────────────────┐                    ┌─────────────────────┐
-                   │  EXECUTION STREAM A │                    │  EXECUTION STREAM B │
-                   │  (e.g., Dineout)    │                    │  (e.g., Instamart)  │
-                   │  ───────────────    │                    │  ───────────────    │
-                   │  Tool: search_      │                    │  Tool: search_      │
-                   │  restaurants_dineout│                    │  products           │
-                   │  Tool: get_avail_   │                    │  Tool: update_cart  │
-                   │  slots              │                    │  Tool: checkout     │
-                   │  Tool: book_table   │                    │                     │
-                   └─────────┬───────────┘                    └─────────┬───────────┘
-                             │                                          │
-                             │      JSON-RPC 2.0 over HTTPS             │
-                             ▼                                          ▼
-                   ┌─────────────────────┐                    ┌─────────────────────┐
-                   │  MCP Server 3       │                    │  MCP Server 2       │
-                   │  Swiggy Dineout     │                    │  Swiggy Instamart   │
-                   └─────────┬───────────┘                    └─────────┬───────────┘
-                             │                                          │
-                             └──────────────┬───────────────────────────┘
-                                            ▼
-                                 ┌──────────────────────┐
-                                 │  RESPONSE AGGREGATOR  │
-                                 │  ───────────────────  │
-                                 │  • Merge multi-stream │
-                                 │    results            │
-                                 │  • Apply presentation │
-                                 │    template           │
-                                 │  • Generate WhatsApp  │
-                                 │    interactive reply   │
-                                 │    (text + buttons +   │
-                                 │     list menus)        │
-                                 └──────────┬─────────────┘
-                                            │
-                                            ▼
-                                 ┌──────────────────────┐
-                                 │  EGRESS DISPATCHER   │
-                                 │  ─────────────────── │
-                                 │  POST → Meta Cloud   │
-                                 │  Send API            │
-                                 │  (message delivered   │
-                                 │   to user's WhatsApp) │
-                                 └──────────────────────┘
+- `NEW_USER`
+- `AUTH_REQUIRED`
+- `AUTH_IN_PROGRESS`
+- `READY`
+- `ERROR_RECOVERY`
+- `EXPIRED`
+
+Food states:
+
+- `FOOD_AWAITING_ADDRESS`
+- `FOOD_AWAITING_RESTAURANT`
+- `FOOD_AWAITING_MENU_ITEM`
+- `FOOD_AWAITING_VARIANT`
+- `FOOD_CART_REVIEW`
+- `FOOD_AWAITING_CONFIRMATION`
+- `FOOD_ORDER_PROCESSING`
+- `FOOD_TRACKING`
+
+Instamart states:
+
+- `IM_AWAITING_ADDRESS`
+- `IM_AWAITING_PRODUCT`
+- `IM_AWAITING_VARIANT`
+- `IM_CART_REVIEW`
+- `IM_AWAITING_CONFIRMATION`
+- `IM_CHECKOUT_PROCESSING`
+- `IM_TRACKING`
+
+Dineout states:
+
+- `DINEOUT_AWAITING_LOCATION`
+- `DINEOUT_AWAITING_RESTAURANT`
+- `DINEOUT_AWAITING_DATE`
+- `DINEOUT_AWAITING_GUEST_COUNT`
+- `DINEOUT_AWAITING_SLOT`
+- `DINEOUT_AWAITING_CONFIRMATION`
+- `DINEOUT_BOOKING_PROCESSING`
+- `DINEOUT_BOOKING_CONFIRMED`
+
+Backend code owns all state transitions. The domain distinction is mandatory because Food and Instamart carts are independent, while Dineout has booking state rather than a delivery cart.
+
+### End-to-end sequence
+
+```mermaid
+sequenceDiagram
+  participant U as WhatsApp User
+  participant W as WhatsApp Cloud API
+  participant B as Backend Orchestrator
+  participant G as Gemini Reasoner
+  participant M as Swiggy MCP
+
+  U->>W: "I want biryani"
+  W->>B: Webhook event
+  B->>B: Resolve session + auth status
+  alt token missing
+    B->>U: Connect Swiggy account (OAuth)
+  else token present
+    B->>G: Parse intent + extract entities
+    G-->>B: intent plan + tool chain
+    B->>M: tools/call (search_restaurants)
+    M-->>B: restaurants data
+    B->>U: options + follow-up choices
+  end
 ```
 
-### 3.2 Intent-Splitting Layer — Deep Dive
+### Checkout and completion sequence
 
-The **Intent-Splitting Layer** is the intellectual core of Swiggy Sync. It transforms an unconstrained, potentially compound natural-language utterance into a set of **Intent Atoms** — discrete, independently executable units, each bound to a specific MCP tool chain.
+```mermaid
+sequenceDiagram
+  participant U as User
+  participant B as Backend
+  participant M as Swiggy MCP
+  U->>B: "Place order"
+  B->>B: Confirm cart + total
+  B->>U: "Confirm order? yes/no"
+  U->>B: "yes"
+  B->>M: tools/call (place_food_order or checkout)
+  M-->>B: order confirmation
+  B->>U: Order ID + ETA + tracking prompt
+```
 
-#### Processing Pipeline
+---
 
-Consider the following compound user prompt:
+## AI Reasoning Pipeline
 
-> *"Book a table for 4 at a North Indian place for tonight, and order some cold drinks to my house right now."*
+Gemini is a reasoning layer, not an execution layer.
 
-**Step 1 — Utterance Tokenization**
+### Gemini responsibilities
 
-The raw text is passed to the LLM with a structured system prompt that enforces **intent decomposition**. The model is instructed to return a JSON array of Intent Atoms:
+1. Intent classification (food, grocery, dineout, tracking, mixed)
+2. Entity extraction (item, budget, location preference, party size, date/time)
+3. Context carry-forward ("same as yesterday", "use office")
+4. Tool selection plan generation
+5. Summarization and user-facing response drafting
+
+### Gemini must never invent
+
+- restaurants
+- menus
+- prices
+- offers
+- delivery ETA
+- slot availability
+
+All factual output must be grounded in current Swiggy MCP responses.
+
+### Intent planning output contract (internal)
 
 ```json
 {
-  "intent_atoms": [
+  "intents": [
     {
-      "atom_id": "atom_001",
-      "vertical": "dineout",
-      "action": "search_and_book",
+      "domain": "food",
+      "goal": "search_and_shortlist",
       "entities": {
-        "cuisine": "North Indian",
-        "party_size": 4,
-        "date": "today",
-        "time": "evening (inferred: 19:00–21:00)",
-        "ambiance": null
+        "query": "chicken biryani",
+        "budget_max": 300
       },
-      "tool_chain": [
-        "search_restaurants_dineout",
-        "get_available_slots",
-        "book_table"
-      ],
-      "priority": "standard",
-      "depends_on": null
-    },
-    {
-      "atom_id": "atom_002",
-      "vertical": "instamart",
-      "action": "search_and_order",
-      "entities": {
-        "product_query": "cold drinks",
-        "delivery_address": "home (resolved from profile)",
-        "urgency": "immediate"
-      },
-      "tool_chain": [
-        "search_products",
-        "update_cart",
-        "checkout"
-      ],
-      "priority": "high",
-      "depends_on": null
+      "tool_chain": ["get_addresses", "search_restaurants", "search_menu"],
+      "requires_confirmation": false
     }
-  ],
-  "cross_references": [],
-  "conversation_context_update": {
-    "active_verticals": ["dineout", "instamart"],
-    "pending_confirmations": 2
-  }
+  ]
 }
 ```
 
-**Step 2 — Dependency Resolution**
+### Domain routing contract
 
-The **Dependency Resolver** analyzes the `depends_on` field of each atom. In this case, both atoms are independent (`depends_on: null`), so they are dispatched for **parallel execution**. If an atom depended on another (e.g., "Book a table, and *if successful*, order a celebration cake"), the resolver would enforce sequential execution with conditional gating.
+Gemini may propose one of these domains:
 
-**Step 3 — Parallel Stream Dispatch**
+- `FOOD`
+- `INSTAMART`
+- `DINEOUT`
+- `MULTI_DOMAIN`
 
-Each atom is assigned to an **Execution Stream** managed by an async task executor:
+The backend validates the proposal against the current conversation state and maps it to internal actions. Gemini and user text must never directly select raw MCP tool names.
 
-```
-                    ┌──────────────────┐
-                    │  INTENT ATOMS    │
-                    │  ──────────────  │
-                    │  atom_001        │
-                    │  atom_002        │
-                    └────────┬─────────┘
-                             │
-                   ┌─────────┴─────────┐
-                   │                   │
-                   ▼                   ▼
-          ┌────────────────┐  ┌────────────────┐
-          │  STREAM A      │  │  STREAM B      │
-          │  Dineout Chain │  │  Instamart     │
-          │                │  │  Chain         │
-          │  1. search_    │  │  1. search_    │
-          │   restaurants_ │  │   products     │
-          │   dineout      │  │  2. update_    │
-          │  2. get_avail_ │  │   cart         │
-          │   slots        │  │  3. checkout   │
-          │  3. book_table │  │                │
-          └────────┬───────┘  └────────┬───────┘
-                   │                   │
-                   └─────────┬─────────┘
-                             ▼
-                    ┌──────────────────┐
-                    │  STREAM          │
-                    │  AGGREGATOR      │
-                    │  ──────────────  │
-                    │  Merge results   │
-                    │  Format reply    │
-                    └──────────────────┘
-```
+Examples:
 
-**Step 4 — Tool-Level Execution**
-
-Each tool in a chain is invoked sequentially within its stream via **JSON-RPC 2.0** calls to the appropriate MCP server. The orchestrator manages:
-
-- **Request serialization**: Each tool call is wrapped in a JSON-RPC envelope with a unique `id`, the `method` name (tool identifier), and `params` (entity payload).
-- **Response deserialization**: The MCP server returns a JSON-RPC response with either a `result` (success) or `error` (failure with code and message).
-- **Intermediate state propagation**: The output of tool N in the chain is used to hydrate the input parameters of tool N+1 (e.g., the `restaurant_id` returned by `search_restaurants_dineout` is passed into `get_available_slots`).
-
-**Step 5 — Response Aggregation**
-
-The **Asynchronous Stream Aggregator** waits for all streams to complete (or timeout), then merges the results into a single composite response:
-
-```
-──────────────────────────────────────────────────────────
-✅ Dineout Reservation
-──────────────────────────────────────────────────────────
-📍 Punjab Grill — Koramangala, Bangalore
-🕗 Tonight, 8:00 PM · Table for 4
-📋 Booking ID: DOUT-7829-XK
-Status: ✅ Confirmed
-
-──────────────────────────────────────────────────────────
-🛒 Instamart Order
-──────────────────────────────────────────────────────────
-🥤 Coca-Cola 750ml × 2      ₹80
-🥤 Sprite 750ml × 1          ₹40
-📦 Delivery to: Home (HSR Layout)
-⏱️  ETA: 12 minutes
-
-[🔗 Complete Payment on Swiggy]     ← Deep-link button
-──────────────────────────────────────────────────────────
-```
-
-### 3.3 Asynchronous Stream Aggregation
-
-The **Stream Aggregator** operates under the following contract:
-
-| Parameter | Value | Description |
-|---|---|---|
-| `STREAM_TIMEOUT_MS` | `15000` | Maximum wait time per individual stream before partial-result fallback |
-| `GLOBAL_TIMEOUT_MS` | `25000` | Maximum wait time for all streams before forced aggregation |
-| `PARTIAL_RESULT_POLICY` | `DELIVER_WITH_NOTICE` | If a stream times out, deliver successful streams with a notice for the pending one |
-| `RETRY_POLICY` | `EXPONENTIAL_BACKOFF` | Failed tool calls are retried up to 3 times with 500ms / 1000ms / 2000ms delays |
-| `CONFLICT_RESOLUTION` | `USER_PROMPT` | If streams produce conflicting state (e.g., same item in Food and Instamart carts), the user is prompted to disambiguate |
-
-### 3.4 State Synchronization Protocol
-
-Swiggy Sync manages concurrent multi-service state through a **Session State Store** backed by an in-memory data layer (Redis) with write-ahead logging:
-
-```
-┌─────────────────────────────────────────────────┐
-│              SESSION STATE STORE                 │
-│  ─────────────────────────────────────────────   │
-│                                                  │
-│  session:<wa_phone_id> = {                       │
-│    "user_id": "swiggy_uid_829371",               │
-│    "auth_state": "LINKED",                       │
-│    "oauth_token_ref": "vault://tok/...",         │
-│    "conversation_context": {                     │
-│      "last_intent": "compound_dineout_instamart",│
-│      "turn_count": 7,                            │
-│      "active_atoms": ["atom_001", "atom_002"]    │
-│    },                                            │
-│    "carts": {                                    │
-│      "food": { "items": [], "total": 0 },        │
-│      "instamart": { "items": [...], "total": 120}│
-│    },                                            │
-│    "active_orders": [                            │
-│      { "service": "food", "order_id": "FO-1234",│
-│        "status": "OUT_FOR_DELIVERY" }            │
-│    ],                                            │
-│    "pending_bookings": [                         │
-│      { "service": "dineout",                     │
-│        "booking_id": "DOUT-7829-XK",             │
-│        "status": "CONFIRMED" }                   │
-│    ]                                             │
-│  }                                               │
-│                                                  │
-│  TTL: 24 hours (refreshed on activity)           │
-│  Persistence: AOF with 1-second fsync            │
-└─────────────────────────────────────────────────┘
-```
-
-**Concurrency Model**: When two execution streams attempt to modify the same session state (e.g., both adding items to different carts), the State Synchronization Protocol uses **optimistic locking** with version vectors. Each cart mutation carries a version stamp; if a conflict is detected, the mutation is retried against the latest state.
-
----
-
-## 4. Authentication & Secure Payments
-
-### 4.1 Compliance Posture — Swiggy Hard Nos
-
-Swiggy Sync is engineered to operate within Swiggy's strict platform compliance framework. The following constraints are **non-negotiable** and enforced at the code level:
-
-| Compliance Rule | Implementation |
+| User request | Validated domain |
 |---|---|
-| **No Data Extraction / Scraping** | The orchestrator never persists raw MCP response payloads beyond the session TTL. All data flows through Swiggy's authenticated MCP APIs — zero screen scraping, zero HTML parsing, zero cached menu duplication. |
-| **Clear Branding Attribution** | Every message sent to the user includes a `Powered by Swiggy` footer. Restaurant names, menu items, and pricing are presented exactly as returned by the MCP servers with no modification. |
-| **Zero Competitive Intelligence** | The orchestrator does not compare Swiggy's pricing with any external platform. No price-benchmarking tools are registered, invoked, or accessible. Cross-references to Zomato, Blinkit, EatSure, or any competitor are explicitly blocked at the prompt-engineering layer. |
-| **No Credential Storage** | User passwords, UPI PINs, and payment credentials never enter the WhatsApp message channel. See §4.3 for the Handoff Deep-Linking architecture. |
-| **Swiggy One Respect** | Membership benefits (free delivery, extra discounts) are applied server-side by Swiggy's MCP infrastructure. The orchestrator surfaces these benefits in the response but never fabricates or modifies offer values. |
+| "I want biryani" | `FOOD` |
+| "Buy milk and eggs" | `INSTAMART` |
+| "Book a table tonight" | `DINEOUT` |
+| "Book dinner and buy groceries" | `MULTI_DOMAIN` |
 
-### 4.2 Account Linking via OAuth 2.1
+---
 
-Before a user can place orders or make bookings, their WhatsApp session must be bound to their authenticated Swiggy profile. Swiggy Sync implements a **Secure Token Handshake** compliant with OAuth 2.1 (PKCE-enabled, no implicit grants).
+## Swiggy MCP Architecture
 
-```
-┌───────────┐                                          ┌──────────────┐
-│  WhatsApp  │                                          │  Swiggy      │
-│  User      │                                          │  Auth Server │
-└─────┬──────┘                                          └──────┬───────┘
-      │                                                        │
-      │  1. User sends first message to Swiggy Sync            │
-      │─────────────────────────────────────────────────►       │
-      │                                                        │
-      │  2. Orchestrator detects: auth_state = UNLINKED         │
-      │                                                        │
-      │  3. Orchestrator generates:                             │
-      │     • code_verifier (cryptographic random, 128 chars)   │
-      │     • code_challenge = SHA256(code_verifier)            │
-      │     • state = HMAC(session_id + timestamp)              │
-      │                                                        │
-      │  4. Agent sends interactive button:                     │
-      │     "Link your Swiggy account"                          │
-      │     → Opens: swiggy.com/oauth/authorize?                │
-      │       client_id=SYNC_CLIENT_ID                          │
-      │       &redirect_uri=<callback_url>                      │
-      │       &response_type=code                               │
-      │       &code_challenge=<code_challenge>                   │
-      │       &code_challenge_method=S256                        │
-      │       &state=<state>                                     │
-      │       &scope=profile+orders+cart+bookings                │
-      │◄──────────────────────────────────────────────────       │
-      │                                                        │
-      │  5. User authenticates on Swiggy's native login page    │
-      │──────────────────────────────────────────────────►      │
-      │                                                        │
-      │  6. Swiggy Auth Server redirects to callback_url with   │
-      │     authorization_code + state                          │
-      │                                                ◄───────│
-      │                                                        │
-      │  7. Orchestrator validates state, exchanges code for     │
-      │     access_token + refresh_token using code_verifier    │
-      │──────────────────────────────────────────────────►      │
-      │                                                        │
-      │  8. Tokens stored in encrypted vault (never in session) │
-      │     auth_state → LINKED                                │
-      │     Session hydrated with: saved addresses, Swiggy One  │
-      │     status, active orders                              │
-      │                                                        │
-      │  9. Agent replies: "✅ You're linked! I can see your     │
-      │     saved addresses and Swiggy One membership."         │
-      │◄──────────────────────────────────────────────────      │
-```
+Swiggy MCP consists of independent servers:
 
-**Token Lifecycle**:
+- Food: `https://mcp.swiggy.com/food` (14 tools)
+- Instamart: `https://mcp.swiggy.com/im` (13 tools)
+- Dineout: `https://mcp.swiggy.com/dineout` (8 tools)
 
-| Token | Storage | TTL | Refresh Policy |
-|---|---|---|---|
-| `access_token` | Encrypted vault (AES-256-GCM) | 1 hour | Auto-refresh via `refresh_token` before expiry |
-| `refresh_token` | Encrypted vault (AES-256-GCM) | 30 days | Rotated on every use (one-time-use enforcement) |
-| `code_verifier` | Ephemeral memory | 5 minutes | Destroyed after token exchange |
-| `state` parameter | Ephemeral memory | 5 minutes | Validated once, then discarded |
+The orchestrator coordinates these servers; it does not merge or replace them.
 
-### 4.3 Secure Payment Handoff Architecture
+> Validation status: **Verified** for endpoints, counts, and tool names.
+> Source: Builders Club Reference pages.
 
-**Core Principle**: No payment credentials, UPI PINs, card numbers, or transaction-sensitive data ever pass through the WhatsApp text channel or the orchestrator's memory.
+### Food MCP tools (14)
 
-The payment flow uses a **Handoff Deep-Linking Protocol**:
-
-```
-┌───────────────────────────────────────────────────────────────────────┐
-│                    SECURE PAYMENT HANDOFF FLOW                        │
-└───────────────────────────────────────────────────────────────────────┘
-
-  User confirms order in WhatsApp
-            │
-            ▼
-  ┌──────────────────────────────┐
-  │  Orchestrator calls MCP tool │
-  │  `checkout` or              │
-  │  `place_food_order`          │
-  │                              │
-  │  Request payload includes:   │
-  │  • cart_id                   │
-  │  • delivery_address_id       │
-  │  • user_token (from vault)   │
-  │                              │
-  │  NO payment credentials      │
-  │  in this payload.            │
-  └──────────────┬───────────────┘
-                 │
-                 ▼
-  ┌──────────────────────────────┐
-  │  MCP Server responds with:   │
-  │                              │
-  │  {                           │
-  │    "checkout_url":           │
-  │    "swiggy://checkout?       │
-  │     session=<encrypted>&     │
-  │     order=<order_ref>&       │
-  │     ts=<timestamp>&          │
-  │     sig=<hmac_signature>",   │
-  │    "web_fallback_url":       │
-  │    "https://www.swiggy.com/  │
-  │     checkout/<order_ref>",   │
-  │    "expires_in": 900         │
-  │  }                           │
-  └──────────────┬───────────────┘
-                 │
-                 ▼
-  ┌──────────────────────────────┐
-  │  Orchestrator sends WhatsApp │
-  │  Interactive Message:        │
-  │                              │
-  │  ┌────────────────────────┐  │
-  │  │ 🛒 Your order is ready │  │
-  │  │                        │  │
-  │  │ Total: ₹247            │  │
-  │  │ Delivery: 15 mins      │  │
-  │  │                        │  │
-  │  │ [Complete Payment →]   │  │  ← Native WhatsApp CTA Button
-  │  │                        │  │     Opens Swiggy app or web
-  │  └────────────────────────┘  │
-  └──────────────┬───────────────┘
-                 │
-                 ▼
-  ┌──────────────────────────────┐
-  │  User taps button →          │
-  │  Swiggy app opens directly   │
-  │  on the checkout page        │
-  │                              │
-  │  User completes payment      │
-  │  using their preferred       │
-  │  method (UPI / Card / Wallet)│
-  │  inside Swiggy's secure      │
-  │  payment gateway             │
-  └──────────────┬───────────────┘
-                 │
-                 ▼
-  ┌──────────────────────────────┐
-  │  MCP Server sends webhook    │
-  │  notification to orchestrator│
-  │  → Order status: CONFIRMED   │
-  │                              │
-  │  Orchestrator sends WhatsApp │
-  │  confirmation:               │
-  │  "✅ Payment received!       │
-  │   Your order is being        │
-  │   prepared. Track it here."  │
-  └──────────────────────────────┘
-```
-
-**Security Guarantees**:
-
-| Layer | Guarantee |
+| Tool | Primary use |
 |---|---|
-| **Transport** | All MCP communication is over HTTPS/TLS 1.3. WhatsApp messages are end-to-end encrypted by Meta's Signal protocol. |
-| **Deep-Link Integrity** | The `checkout_url` includes an HMAC signature (`sig`) computed by the MCP server. The Swiggy app validates this signature before rendering the checkout page, preventing URL tampering. |
-| **Expiration** | Deep-links expire in 15 minutes (`expires_in: 900`). Expired links return the user to the standard Swiggy cart page. |
-| **No Replay** | Each deep-link is bound to a unique `session` and `order_ref`. A used link cannot be replayed to duplicate an order. |
-
----
-
-## 5. Tech Stack Breakdown
-
-| Layer | Technology | Role |
-|---|---|---|
-| **Runtime** | Python 3.11+ | Primary execution runtime |
-| **Framework** | FastAPI | Async HTTP server for webhook ingestion and API exposition |
-| **Orchestration** | LangChain + LangGraph | LLM tool-calling orchestration, intent graph execution, and agent state management |
-| **LLM Provider** | OpenAI GPT-4o / Google Gemini 2.5 Pro | Intent parsing, entity extraction, response generation, and conversational reasoning |
-| **MCP Transport** | JSON-RPC 2.0 over HTTPS | Standardized communication protocol for all Swiggy MCP server interactions |
-| **Session Store** | Redis 7.x (Cluster Mode) | Distributed session state, cart synchronization, and conversation context caching |
-| **Secret Management** | HashiCorp Vault / AWS Secrets Manager | Encrypted storage for OAuth tokens, API keys, and signing secrets |
-| **Messaging Interface** | WhatsApp Business Cloud API v21.0 | Inbound webhook reception (text, media, voice, interactive) and outbound message dispatch |
-| **Voice Processing** | Whisper API (OpenAI) | Automatic speech-to-text transcription for voice messages received over WhatsApp |
-| **Observability** | OpenTelemetry + Grafana + Loki | Distributed tracing, metrics collection, structured logging, and alerting |
-| **Hosting** | AWS EC2 / GCP Compute Engine | Cloud-native VM instance with dedicated static IP for webhook registration |
-| **Gateway** | Nginx / Caddy | TLS termination, reverse proxy, request routing, and static IP binding |
-| **CI/CD** | GitHub Actions | Automated testing, linting, container builds, and deployment pipelines |
-| **Containerization** | Docker + Docker Compose | Local development parity and production deployment packaging |
-
----
-
-## 6. Installation & Setup Roadmap
-
-### 6.1 Prerequisites
-
-Ensure the following are installed and accessible on your development machine:
-
-| Tool | Minimum Version | Purpose |
-|---|---|---|
-| Python | 3.11+ | Runtime |
-| pip / Poetry | Latest | Dependency management |
-| Redis | 7.0+ | Session state store |
-| Docker | 24.0+ | Containerized development (optional) |
-| ngrok / Cloudflare Tunnel | Latest | Expose local webhook endpoint to Meta Cloud API during development |
-| Git | 2.40+ | Version control |
-
-### 6.2 Local Development Setup
-
-```bash
-# 1. Clone the repository
-git clone https://github.com/yaswanthsaiyelisetty/swiggy-orchestrator-AI.git
-cd swiggy-orchestrator-AI
-
-# 2. Create and activate a virtual environment
-python -m venv .venv
-source .venv/bin/activate        # macOS/Linux
-# .venv\Scripts\Activate.ps1    # Windows PowerShell
-
-# 3. Install dependencies
-pip install -r requirements.txt
-
-# 4. Copy the environment template and configure
-cp .env.example .env
-# Edit .env with your credentials (see §6.3)
-
-# 5. Start Redis (if not running)
-redis-server --daemonize yes
-
-# 6. Run database migrations (if applicable)
-python manage.py migrate
-```
-
-### 6.3 Environment Variables
-
-Create a `.env` file in the project root with the following variables:
-
-```env
-# ──────────────────────────────────────────────
-# WhatsApp Business Cloud API
-# ──────────────────────────────────────────────
-WHATSAPP_TOKEN=your_whatsapp_cloud_api_permanent_token
-WHATSAPP_PHONE_NUMBER_ID=your_phone_number_id
-WHATSAPP_VERIFY_TOKEN=your_custom_webhook_verify_token
-CALLBACK_URL=https://your-domain.com/webhook
-
-# ──────────────────────────────────────────────
-# Swiggy MCP Platform
-# ──────────────────────────────────────────────
-SWIGGY_MCP_KEY=your_swiggy_mcp_api_key
-SWIGGY_MCP_FOOD_ENDPOINT=https://mcp.swiggy.com/food
-SWIGGY_MCP_INSTAMART_ENDPOINT=https://mcp.swiggy.com/instamart
-SWIGGY_MCP_DINEOUT_ENDPOINT=https://mcp.swiggy.com/dineout
-
-# ──────────────────────────────────────────────
-# LLM Provider
-# ──────────────────────────────────────────────
-LLM_API_KEY=your_openai_or_gemini_api_key
-LLM_MODEL=gpt-4o
-LLM_TEMPERATURE=0.1
-LLM_MAX_TOKENS=4096
-
-# ──────────────────────────────────────────────
-# OAuth 2.1 (Account Linking)
-# ──────────────────────────────────────────────
-SWIGGY_OAUTH_CLIENT_ID=your_oauth_client_id
-SWIGGY_OAUTH_CLIENT_SECRET=your_oauth_client_secret
-SWIGGY_OAUTH_REDIRECT_URI=https://your-domain.com/auth/callback
-
-# ──────────────────────────────────────────────
-# Redis
-# ──────────────────────────────────────────────
-REDIS_URL=redis://localhost:6379/0
-REDIS_SESSION_TTL=86400
-
-# ──────────────────────────────────────────────
-# Observability
-# ──────────────────────────────────────────────
-OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317
-LOG_LEVEL=INFO
-
-# ──────────────────────────────────────────────
-# Security
-# ──────────────────────────────────────────────
-VAULT_ADDR=http://localhost:8200
-VAULT_TOKEN=your_vault_dev_token
-HMAC_SIGNING_SECRET=your_hmac_secret_for_state_validation
-```
-
-> **⚠️ Security Notice**: Never commit the `.env` file to version control. The `.gitignore` in this repository already excludes it.
-
-### 6.4 Running the Development Server
-
-```bash
-# Start the FastAPI server with hot-reload
-uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
-
-# In a separate terminal, expose via ngrok for webhook testing
-ngrok http 8000
-```
-
-The server will be available at `http://localhost:8000`. The ngrok forwarding URL (e.g., `https://abc123.ngrok-free.app`) should be registered as your webhook URL in the Meta Developer Console.
-
-### 6.5 Webhook Registration
-
-1. Navigate to the [Meta Developer Console](https://developers.facebook.com/).
-2. Select your WhatsApp Business app → **Configuration** → **Webhooks**.
-3. Set the **Callback URL** to your ngrok URL + `/webhook` (e.g., `https://abc123.ngrok-free.app/webhook`).
-4. Set the **Verify Token** to the value of `WHATSAPP_VERIFY_TOKEN` in your `.env`.
-5. Subscribe to the following webhook fields:
-   - `messages`
-   - `message_deliveries`
-   - `message_reads`
-   - `messaging_postbacks`
-
----
-
-## 7. Project Structure
-
-```
-swiggy-orchestrator-AI/
-│
-├── app/
-│   ├── main.py                     # FastAPI application entry point
-│   ├── config.py                   # Environment variable loader and validation
-│   │
-│   ├── api/
-│   │   ├── webhook.py              # WhatsApp webhook ingress controller
-│   │   ├── auth_callback.py        # OAuth 2.1 redirect handler
-│   │   └── health.py               # Health check and readiness probe
-│   │
-│   ├── core/
-│   │   ├── intent_engine.py        # Intent Parsing Engine (LLM-powered)
-│   │   ├── intent_splitter.py      # Compound prompt → Intent Atoms
-│   │   ├── stream_executor.py      # Async execution stream manager
-│   │   ├── stream_aggregator.py    # Multi-stream response merger
-│   │   └── dependency_resolver.py  # Inter-atom dependency graph resolver
-│   │
-│   ├── mcp/
-│   │   ├── client.py               # JSON-RPC 2.0 MCP client base
-│   │   ├── food.py                 # Swiggy Food MCP server bindings
-│   │   ├── instamart.py            # Swiggy Instamart MCP server bindings
-│   │   ├── dineout.py              # Swiggy Dineout MCP server bindings
-│   │   └── tool_registry.py        # Unified tool registry (35 tools)
-│   │
-│   ├── auth/
-│   │   ├── oauth.py                # OAuth 2.1 PKCE flow implementation
-│   │   ├── token_manager.py        # Token storage, refresh, and rotation
-│   │   └── session.py              # Session state management
-│   │
-│   ├── messaging/
-│   │   ├── whatsapp_client.py      # WhatsApp Cloud API send/receive client
-│   │   ├── templates.py            # Message template builders (text, buttons, lists)
-│   │   └── media_handler.py        # Voice/image message processor
-│   │
-│   ├── cross_sell/
-│   │   ├── engine.py               # Cross-sell trigger evaluation engine
-│   │   └── rules.py                # Contextual cross-sell rule definitions
-│   │
-│   └── utils/
-│       ├── logger.py               # Structured logging with OpenTelemetry
-│       ├── rate_limiter.py         # Per-user and global rate limiting
-│       └── validators.py           # Input sanitization and validation
-│
-├── tests/
-│   ├── unit/                       # Unit tests per module
-│   ├── integration/                # MCP server integration tests
-│   └── e2e/                        # End-to-end WhatsApp flow tests
-│
-├── docs/
-│   ├── architecture.md             # Extended architecture documentation
-│   ├── api-reference.md            # MCP tool API reference
-│   └── assets/                     # Images, diagrams, and media
-│
-├── infra/
-│   ├── docker-compose.yml          # Local development stack (app + Redis)
-│   ├── Dockerfile                  # Production container image
-│   ├── nginx.conf                  # Reverse proxy configuration
-│   └── deploy/                     # Cloud deployment scripts
-│
-├── .env.example                    # Environment variable template
-├── .gitignore
-├── requirements.txt                # Python dependencies
-├── pyproject.toml                  # Project metadata and tool config
-└── README.md                       # ← You are here
-```
-
----
-
-## 8. API Reference — MCP JSON-RPC Interface
-
-All communication with Swiggy's MCP servers follows the **JSON-RPC 2.0** specification over HTTPS.
-
-**Request Format**:
-
-```json
-{
-  "jsonrpc": "2.0",
-  "id": "req_a1b2c3d4",
-  "method": "search_restaurants",
-  "params": {
-    "query": "biryani",
-    "latitude": 12.9716,
-    "longitude": 77.5946,
-    "filters": {
-      "cuisine": ["Hyderabadi", "Mughlai"],
-      "rating_gte": 4.0,
-      "delivery_time_lte": 30
-    }
-  }
-}
-```
-
-**Success Response**:
-
-```json
-{
-  "jsonrpc": "2.0",
-  "id": "req_a1b2c3d4",
-  "result": {
-    "restaurants": [
-      {
-        "id": "rst_29384",
-        "name": "Behrouz Biryani",
-        "cuisine": "Mughlai, Biryani",
-        "rating": 4.3,
-        "delivery_time_min": 25,
-        "delivery_fee": 29,
-        "offers": ["60% off up to ₹120"]
-      }
-    ],
-    "total_results": 12,
-    "page": 1
-  }
-}
-```
-
-**Error Response**:
-
-```json
-{
-  "jsonrpc": "2.0",
-  "id": "req_a1b2c3d4",
-  "error": {
-    "code": -32602,
-    "message": "Invalid params: 'latitude' must be a valid decimal coordinate",
-    "data": {
-      "field": "latitude",
-      "received": "not_a_number"
-    }
-  }
-}
-```
-
----
-
-## 9. Deployment
-
-### Production Deployment Checklist
-
-| Step | Action | Status |
-|---|---|---|
-| 1 | Provision cloud VM with static IP | `Required` |
-| 2 | Configure Nginx/Caddy with TLS certificate (Let's Encrypt) | `Required` |
-| 3 | Deploy Redis Cluster (minimum 3-node for HA) | `Required` |
-| 4 | Set up HashiCorp Vault for secret management | `Required` |
-| 5 | Build and push Docker image to container registry | `Required` |
-| 6 | Register static IP as WhatsApp webhook callback | `Required` |
-| 7 | Configure OpenTelemetry exporter → Grafana Cloud | `Recommended` |
-| 8 | Set up health check monitoring and PagerDuty alerts | `Recommended` |
-| 9 | Enable WAF rules on the gateway (rate limiting, IP filtering) | `Recommended` |
-| 10 | Run load test simulating 500 concurrent conversations | `Recommended` |
-
-### Docker Compose — Local Stack
-
-```yaml
-version: "3.9"
-services:
-  app:
-    build: .
-    ports:
-      - "8000:8000"
-    env_file: .env
-    depends_on:
-      - redis
-    restart: unless-stopped
-
-  redis:
-    image: redis:7-alpine
-    ports:
-      - "6379:6379"
-    volumes:
-      - redis_data:/data
-    command: redis-server --appendonly yes
-
-volumes:
-  redis_data:
-```
-
----
-
-## 10. Roadmap
-
-| Phase | Milestone | Target |
-|---|---|---|
-| **Phase 1** | Single-intent Food ordering via WhatsApp | ✅ Complete |
-| **Phase 2** | Multi-service intent splitting (Food + Instamart + Dineout) | ✅ Complete |
-| **Phase 3** | Conversational cross-selling engine | 🔄 In Progress |
-| **Phase 4** | Collaborative group cart building | 📋 Planned |
-| **Phase 5** | Voice-first interaction (full voice-to-order pipeline) | 📋 Planned |
-| **Phase 6** | Swiggy Genie integration (pick-up & drop service) | 📋 Planned |
-| **Phase 7** | Proactive order suggestions via push notifications (reorder patterns, meal-time triggers) | 📋 Planned |
-| **Phase 8** | Multi-language support (Hindi, Kannada, Tamil, Telugu) | 📋 Planned |
-
----
-
-## 11. Contributing
-
-We welcome contributions from the community. Please read the following before submitting a pull request:
-
-1. **Fork** the repository and create a feature branch from `main`.
-2. **Follow** the existing code style and project structure conventions.
-3. **Write tests** for any new functionality (minimum 80% coverage for new modules).
-4. **Document** public APIs and architectural decisions.
-5. **Submit** a pull request with a clear description of the change and its motivation.
-
-For major architectural changes, please open an issue first to discuss the proposal.
-
----
-
-## 12. License
-
-This project is licensed under the **MIT License**. See [LICENSE](LICENSE) for the full text.
-
----
-
-## 13. Acknowledgements
-
-| Entity | Contribution |
+| `get_addresses` | Resolve saved delivery addresses |
+| `search_restaurants` | Find delivery restaurants |
+| `search_menu` | Find dishes/menu items |
+| `get_restaurant_menu` | Retrieve full restaurant menu |
+| `update_food_cart` | Add/update food cart items |
+| `get_food_cart` | Read current food cart |
+| `fetch_food_coupons` | Fetch eligible food coupons |
+| `apply_food_coupon` | Apply selected food coupon |
+| `flush_food_cart` | Clear food cart |
+| `place_food_order` | Place food order |
+| `track_food_order` | Track active delivery order |
+| `get_food_orders` | List food orders/history context |
+| `get_food_order_details` | Fetch details for one food order |
+| `report_error` | Prepare support error report |
+
+### Instamart MCP tools (13)
+
+| Tool | Primary use |
 |---|---|
-| **Swiggy** | MCP Platform and API infrastructure powering all 35 tools across Food, Instamart, and Dineout |
-| **Meta** | WhatsApp Business Cloud API for the conversational transport layer |
-| **OpenAI / Google** | Large Language Model APIs enabling intent parsing and natural-language orchestration |
-| **LangChain** | Open-source orchestration framework for LLM tool-calling and agent state management |
+| `get_addresses` | Resolve saved delivery addresses |
+| `create_address` | Create new delivery address |
+| `delete_address` | Delete saved address |
+| `search_products` | Search grocery products |
+| `your_go_to_items` | Frequently/recently ordered products |
+| `update_cart` | Replace/update Instamart cart |
+| `get_cart` | Read Instamart cart |
+| `clear_cart` | Empty Instamart cart |
+| `checkout` | Place Instamart order |
+| `track_order` | Track Instamart order |
+| `get_orders` | Retrieve order list/history |
+| `get_order_details` | Retrieve one order details |
+| `report_error` | Prepare support error report |
+
+### Dineout MCP tools (8)
+
+| Tool | Primary use |
+|---|---|
+| `get_saved_locations` | Resolve user location context |
+| `search_restaurants_dineout` | Search restaurants for booking |
+| `get_restaurant_details` | Restaurant details and offers |
+| `get_available_slots` | Slot availability |
+| `create_cart` | Booking cart creation workflow |
+| `book_table` | Confirm reservation |
+| `get_booking_status` | Check reservation status |
+| `report_error` | Prepare support error report |
+
+### Tool chaining model
+
+| Journey | Typical chain |
+|---|---|
+| Food | `get_addresses -> search_restaurants -> get_restaurant_menu/search_menu -> update_food_cart -> get_food_cart -> fetch_food_coupons -> apply_food_coupon -> place_food_order -> track_food_order` |
+| Instamart | `get_addresses -> search_products/your_go_to_items -> update_cart -> get_cart -> checkout -> track_order` |
+| Dineout | `get_saved_locations -> search_restaurants_dineout -> get_restaurant_details -> get_available_slots -> book_table -> get_booking_status` |
+
+> Validation status: tool chain examples are **Inferred (Project Architecture)** and guided by official recipe pages; sequence may vary by user intent.
 
 ---
 
-<p align="center">
-  <sub>Built with precision by <a href="https://github.com/yaswanthsaiyelisetty">Yaswanth Sai Yelisetty</a> · Powered by Swiggy MCP</sub>
-</p>
+## WhatsApp Architecture
+
+### Request lifecycle
+
+1. User sends message on WhatsApp.
+2. Meta WhatsApp Cloud API posts webhook event to backend.
+3. Ingress verifies signature and resolves session.
+4. Backend calls Gemini to plan tool execution.
+5. Backend calls Swiggy MCP tools (one or multiple streams).
+6. Backend formats natural-language response and optional interactive choices.
+7. Outbound message is sent through WhatsApp Cloud API.
+
+### WhatsApp-specific requirements
+
+- verify webhook signatures
+- maintain idempotency on repeated webhook deliveries
+- support text-first responses with optional buttons/lists
+- keep message size concise for mobile readability
+
+---
+
+## System Architecture
+
+### Overall architecture
+
+```mermaid
+flowchart TD
+  U[User on WhatsApp] --> WA[Meta WhatsApp Cloud API]
+  WA --> IN[Ingress Controller]
+  IN --> SM[Session Manager]
+  SM --> CR[Conversation Router]
+  CR --> GR[Gemini Reasoner]
+  CR --> TR[Tool Router]
+  TR --> F[Food MCP]
+  TR --> I[Instamart MCP]
+  TR --> D[Dineout MCP]
+  F --> AG[Result Aggregator]
+  I --> AG
+  D --> AG
+  AG --> RG[Response Generator]
+  RG --> WA
+```
+
+### Authentication flow
+
+```mermaid
+sequenceDiagram
+  participant U as User
+  participant B as Backend
+  participant S as Swiggy OAuth
+  U->>B: First commerce request
+  B->>U: Connect Swiggy account link
+  U->>S: /auth/authorize (PKCE)
+  S-->>B: redirect_uri + code
+  B->>S: /auth/token (code + verifier)
+  S-->>B: access_token (expires_in=432000)
+  B->>U: Account connected
+```
+
+### Intent execution flow
+
+```mermaid
+flowchart LR
+  M[User message] --> P[Parse intent/entities]
+  P --> S[Split into intent atoms]
+  S --> R[Resolve dependencies]
+  R --> E[Execute tool chains]
+  E --> A[Aggregate results]
+  A --> C[Check confirmation gate]
+  C --> O[Final response]
+```
+
+### Tracking flow
+
+```mermaid
+sequenceDiagram
+  participant U as User
+  participant B as Backend
+  participant M as MCP
+  U->>B: "Track my order"
+  B->>M: track_food_order or track_order
+  M-->>B: status + ETA
+  B->>U: concise update
+```
+
+---
+
+## Session Management
+
+### Session data model
+
+| Key | Purpose | Retention |
+|---|---|---|
+| `session_id` | Conversation identity | Session lifetime |
+| `auth_state` | Linked/unlinked/expired | Session lifetime |
+| `token_ref` | Reference to secure token storage | Token lifetime |
+| `default_address_id` | Preferred delivery address | Until user changes |
+| `active_domain` | Current flow (food/im/dineout) | Current turn |
+| `conversation_state` | State machine node | Current session |
+| `cart_context` | Lightweight cart summary snapshot | Short TTL |
+| `last_entities` | Last resolved entities | Short TTL |
+| `preference_hints` | User preferences (budget/spice/etc.) | Configurable TTL |
+
+### Expiration strategy
+
+- access token validity: 5 days (re-auth on 401)
+- user session: 30-day idle sliding window at Swiggy auth/session layer
+- stale in-progress flows: auto-expire to prevent accidental actions
+
+> Validation status: token lifetime and sliding session are **Verified** from Authenticate.
+> Local conversation/session expiry windows are **Inferred (Project Architecture)**.
+
+---
+
+## Memory and Personalization
+
+Personalization should improve UX without violating privacy constraints.
+
+### Supported memory patterns
+
+| User phrase | Interpretation |
+|---|---|
+| "Same as yesterday" | Fetch recent order and request confirmation |
+| "My usual breakfast" | Use prior breakfast preference set |
+| "Use office" | Switch default address to office |
+| "Less spicy" | Apply preference filter in recommendations |
+| "Under INR 300" | Budget-constrained shortlist |
+
+### Privacy boundaries
+
+- store only required preference hints
+- avoid storing sensitive payloads unnecessarily
+- allow user to override defaults every turn
+
+---
+
+## Agent Capabilities
+
+### Core product capabilities
+
+| Capability | Status |
+|---|---|
+| Food discovery and ordering | Planned core module; first implementation vertical |
+| Instamart grocery ordering | Planned core module; implemented after Food |
+| Dineout table booking | Planned core module; implemented after Instamart |
+| Order and delivery tracking | Planned per supported domain |
+| Address and location handling | Planned shared capability |
+| Cart management | Planned for Food and Instamart; Dineout uses booking state |
+| User confirmation | Planned shared safety capability |
+| WhatsApp interaction | Planned shared channel capability |
+| Multi-domain orchestration | Planned after individual domain flows are reliable |
+| Voice-note ordering | Future enhancement |
+| Multilingual speech | Future enhancement |
+| Group ordering and collaborative carts | Future enhancement |
+| Proactive recommendations and advanced memory | Future enhancement |
+
+---
+
+## Multi-Intent Execution
+
+### Example request
+
+`"Book a table for tonight and send groceries home."`
+
+### Execution model
+
+1. Parse into two independent intent atoms.
+2. Resolve dependencies (none in this case).
+3. Run Dineout and Instamart read streams in parallel when safe.
+4. Aggregate outcomes into one coherent reply.
+5. Request a separate confirmation for each irreversible domain action.
+
+Multi-domain requests are part of the intended product scope, but they are implemented after Food, Instamart, and Dineout single-domain flows are reliable. A Food order confirmation must not authorize an Instamart checkout or a Dineout booking.
+
+### Parallel orchestration diagram
+
+```mermaid
+flowchart TD
+  Q[Compound request] --> X[Intent splitter]
+  X --> A[Atom A: Dineout]
+  X --> B[Atom B: Instamart]
+  A --> DA[Dineout tool chain]
+  B --> IB[Instamart tool chain]
+  DA --> G[Aggregator]
+  IB --> G
+  G --> R[Unified response]
+```
+
+---
+
+## Error Recovery
+
+### Recovery principles
+
+- detect failure type precisely
+- recover with user-friendly language
+- preserve completed sub-results
+- never place duplicate orders blindly
+
+### Failure matrix
+
+| Scenario | Detection | Recovery behavior |
+|---|---|---|
+| OAuth expired | HTTP 401 / JSON-RPC auth error | Re-run OAuth flow, retry |
+| Restaurant unavailable | Tool error message/status | Offer alternatives immediately |
+| Slot unavailable | Dineout slot failure | Fetch next slots and ask user |
+| Cart minimum unmet | Cart validation failure | Suggest add-on items |
+| Payment canceled | Checkout not confirmed | Keep cart, ask whether to retry |
+| Upstream timeout | 5xx / timeout | Exponential backoff + bounded retry |
+| Conversation interruption | Session resumed later | Rehydrate context and reconfirm |
+
+### Non-idempotent guardrails
+
+For `place_food_order`, `checkout`, and `book_table`:
+
+1. On uncertain failure, check order/booking status first.
+2. Retry only if status confirms no creation.
+
+> Validation status: **Verified** from Ship to production.
+
+---
+
+## Security Model
+
+### Core controls
+
+| Control | Requirement |
+|---|---|
+| OAuth | OAuth 2.1 with PKCE |
+| Client registration | Dynamic Client Registration (`POST /auth/register`) |
+| Token storage | Encrypted storage; never plaintext logs |
+| Webhook trust | Signature verification + replay checks |
+| Payments | No card/UPI credential handling in agent |
+| Secret management | Vault/secret manager with rotation |
+| Access model | Least privilege and scoped server access |
+| Transport | HTTPS/TLS for all external calls |
+| Rate safety | Defensive throttling and abuse prevention |
+| Auditing | Structured event logging with correlation IDs |
+
+### OAuth implementation facts (authoritative)
+
+| Item | Value |
+|---|---|
+| OAuth model | OAuth 2.1 + PKCE |
+| Client registration | Dynamic (`POST /auth/register`) |
+| Token endpoint | `POST /auth/token` (`authorization_code`) |
+| Access token lifetime | `432000` seconds (5 days) |
+| Refresh token in v1.0 | Not wired for issuance in v1.0 |
+| Re-auth trigger | 401 / JSON-RPC `-32001` |
+
+> Validation status: **Verified** from Authenticate and Build an agent docs.
+
+### Data handling rules
+
+- no hardcoded secrets
+- no token leakage in logs
+- no fabricated commerce values
+- no persistence beyond explicit retention needs
+
+---
+
+## Engineering Principles
+
+1. Never hallucinate commerce data.
+2. Never bypass MCP for transactional flows.
+3. Keep reasoning and execution separate.
+4. Keep controllers thin; business logic in services.
+5. Use interfaces and dependency injection.
+6. Make flows modular by domain (Food/Instamart/Dineout).
+7. Confirm irreversible actions explicitly.
+8. Build for observability from day one.
+9. Treat external APIs as contracts, not assumptions.
+10. Mark designed, planned, not implemented, future enhancement, and external-approval-dependent functionality distinctly.
+
+---
+
+## Tech Stack
+
+| Layer | Technology |
+|---|---|
+| Messaging transport | Meta WhatsApp Business Cloud API |
+| Backend runtime | Node.js + TypeScript (strict mode) |
+| HTTP framework | Express |
+| Reasoning model | Gemini (reasoning/prompt layer) |
+| Tool transport | MCP over streamable HTTP + JSON-RPC (`tools/call`) |
+| Auth | OAuth 2.1 with PKCE |
+| Validation | Zod schema validation |
+| Persistence | Firestore behind repository interfaces |
+| Secrets | Encrypted token storage + secret manager |
+| Observability | Structured logs, traces, metrics |
+
+---
+
+## Codebase Documentation
+
+### Current repository state
+
+This repository is currently specification-first and implementation-light. The primary artifact is this README, which defines architecture and engineering contracts.
+
+### Target directory architecture
+
+```text
+swiggy/
+  src/
+    bootstrap/           # dependency wiring and startup composition
+    config/              # environment validation and configuration loading
+    transport/           # webhook/auth callback/health endpoints
+    application/         # conversation orchestration and use cases
+    domain/              # state models, policies, contracts, errors
+    infrastructure/      # adapters for Gemini, Swiggy MCP, WhatsApp, persistence
+  tests/
+    unit/
+    integration/
+    e2e/
+  infra/
+    docker/
+    deploy/
+  README.md
+```
+
+### Module interaction rules
+
+- `transport` never directly calls vendor SDKs
+- `application` owns flow control, confirmation gates, and action sequencing
+- `domain` remains framework-agnostic and side-effect-free
+- `infrastructure` implements external integrations behind contracts
+- session and confirmation continuity is owned by repository interfaces
+
+---
+
+## Deployment and Operations
+
+### Environments
+
+| Environment | Purpose |
+|---|---|
+| Localhost | Development and end-to-end demo recording |
+| Staging | Pre-production validation with Swiggy review |
+| Production | Approved live traffic only |
+
+### Operational checklist
+
+- OAuth redirect URI exact-match configured
+- all required MCP endpoints reachable
+- retries and timeout budgets configured
+- 401 re-auth handling tested
+- non-idempotent flow guards verified
+- structured logs and tracing enabled
+
+---
+
+## Development Roadmap
+
+### Phase 0: Architecture and documentation
+
+- maintain product, architecture, ADR, and QA documentation
+- verify official Swiggy tool contracts
+- keep scope and implementation status aligned
+
+### Phase 1: Repository Foundation
+
+- establish project skeleton
+- define config and secrets strategy
+- create baseline logging and error envelope
+
+### Phase 2: Core Conversation Framework
+
+- domain-aware conversation state model
+- confirmation policy and transaction guard interfaces
+- shared tool routing contracts
+
+### Phase 3: WhatsApp Integration
+
+- webhook ingestion and signature verification
+- message normalization and response dispatch
+- interactive reply templates
+
+### Phase 4: Gemini Reasoning
+
+- intent taxonomy and entity schema
+- prompt contracts for validated domain proposals
+- confidence-based clarification logic
+
+### Phase 5: Swiggy OAuth and Shared MCP Infrastructure
+
+- implement OAuth PKCE flow
+- secure token storage and expiration handling
+- account linking/unlinking UX
+- shared MCP client and gateway interfaces
+
+### Phase 6: Food Domain Implementation
+
+- saved-address selection
+- restaurant and menu discovery
+- cart, coupon, confirmation, order, and tracking flow
+
+### Phase 7: Instamart Domain Implementation
+
+- grocery discovery and variant selection
+- Instamart cart review
+- checkout confirmation and tracking flow
+
+### Phase 8: Dineout Domain Implementation
+
+- location and restaurant search
+- availability, slot selection, booking confirmation, and booking status flow
+
+### Phase 9: Multi-Domain Orchestration
+
+- split requests into domain intents
+- execute safe reads across domains
+- bind each destructive action to its own confirmation
+
+### Phase 10: Production Readiness
+
+- observability, audit, and safety hardening
+- production readiness checklist
+- rollout plan and monitoring runbook
+
+---
+
+## Appendix
+
+### Glossary
+
+| Term | Meaning |
+|---|---|
+| MCP | Model Context Protocol |
+| JSON-RPC | Remote procedure call envelope used by MCP transport |
+| Intent atom | Smallest independently executable user-intent unit |
+| PKCE | Proof Key for Code Exchange in OAuth 2.1 |
+| Confirmation gate | Required user confirmation before irreversible action |
+
+### Abbreviations
+
+| Abbreviation | Expansion |
+|---|---|
+| ETA | Estimated Time of Arrival |
+| TTL | Time To Live |
+| UX | User Experience |
+| PII | Personally Identifiable Information |
+
+### MCP and auth references
+
+- Builders index: `https://mcp.swiggy.com/builders/llms.txt`
+- Auth guide: `https://mcp.swiggy.com/builders/docs/start/authenticate.md`
+- Developer quickstart: `https://mcp.swiggy.com/builders/docs/start/developer/index.md`
+- Build an agent: `https://mcp.swiggy.com/builders/docs/start/developer/build-an-agent.md`
+- Food tools reference: `https://mcp.swiggy.com/builders/docs/reference/food/index.md`
+- Instamart tools reference: `https://mcp.swiggy.com/builders/docs/reference/instamart/index.md`
+- Dineout tools reference: `https://mcp.swiggy.com/builders/docs/reference/dineout/index.md`
+- Error catalogue: `https://mcp.swiggy.com/builders/docs/reference/errors.md`
+
+### README validation summary (self-audit corrections)
+
+1. Corrected doc-fetch ambiguity by using canonical `.md` paths from Builders docs.
+2. Added explicit **Trust Labels** to separate verified facts from architectural inference.
+3. Added explicit Dynamic Client Registration requirements (`POST /auth/register`).
+4. Added explicit v1.0 auth caveat: refresh-token issuance not wired; re-auth on 401.
+5. Marked tool-chain ordering and conversational flows as **Inferred (Project Architecture)** unless strictly platform-defined.
+6. Clarified that Food, Instamart, Dineout, and multi-domain orchestration are planned core modules, while voice, group, proactive, and autonomous workflows remain **Future Enhancement**.
+
+---
+
+## Document Status
+
+This README is the authoritative product and engineering specification for this repository.
+All implementation decisions must conform to this contract and to the latest official Swiggy Builders Club documentation.
