@@ -101,11 +101,12 @@ The user should feel they are chatting with an assistant, not operating an app m
 
 ### Implementation sequence
 
-No runtime implementation exists yet. The first implementation milestone focuses on Food as the initial end-to-end commerce vertical, after the shared platform foundation is in place.
+The Phase 1 repository foundation and Phase 2 core conversation framework are implemented. The first end-to-end commerce milestone remains Food, after WhatsApp, Gemini, OAuth, and MCP infrastructure phases are in place.
 
 | Module | Product role | Status |
 |---|---|---|
-| Shared platform foundation | Required for all domains | Designed; not implemented |
+| Shared platform foundation | Required for all domains | Phase 1 foundation implemented |
+| Core conversation framework | Required for all domains | Phase 2 implemented |
 | Food domain | First complete commerce module | Planned first; not implemented |
 | Instamart domain | Planned core product module | Planned after Food; not implemented |
 | Dineout domain | Planned core product module | Planned after Instamart; not implemented |
@@ -768,7 +769,7 @@ For `place_food_order`, `checkout`, and `book_table`:
 
 ### Current repository state
 
-This repository is currently specification-first and implementation-light. The primary artifact is this README, which defines architecture and engineering contracts.
+This repository now has a Phase 1 TypeScript foundation and Phase 2 core conversation framework: package scripts, strict compiler settings, environment validation, structured logging, HTTP bootstrapping, health/readiness endpoints, typed conversation states, transition validation, pending-action confirmation contracts, duplicate-message protection, session lifecycle helpers, in-memory test repositories, and baseline tests. Commerce behavior is still intentionally unimplemented.
 
 ### Target directory architecture
 
@@ -785,6 +786,8 @@ swiggy/
     unit/
     integration/
     e2e/
+    fixtures/
+  scripts/
   infra/
     docker/
     deploy/

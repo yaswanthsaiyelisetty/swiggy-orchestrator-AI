@@ -1039,10 +1039,11 @@ Long result handling:
 
 | Subsystem | Product role | Implementation status | Notes |
 |---|---|---|---|
+| Runtime foundation | Shared platform requirement | Phase 1 implemented | TypeScript scaffold, config validation, logging, health/readiness, baseline tests |
 | WhatsApp | Shared channel | Designed; not implemented | Text-first first, richer templates later |
 | Authentication | Shared Swiggy connection | Designed; not implemented | One OAuth session may cover domains where officially supported |
 | Gemini | Shared reasoning layer | Designed; not implemented | Domain proposal only; no raw tool execution |
-| Conversation engine | Shared orchestration | Designed; not implemented | Domain-specific states required |
+| Conversation engine | Shared orchestration | Phase 2 core implemented | Typed states, transition validator, session lifecycle, confirmations, dedup; no WhatsApp turn orchestration yet |
 | Food MCP | Planned core module | Planned first; not implemented | First end-to-end commerce vertical |
 | Instamart MCP | Planned core module | Planned after Food; not implemented | Uses independent cart and product variant flow |
 | Dineout MCP | Planned core module | Planned after Instamart; not implemented | Uses booking state and slots |
@@ -1052,7 +1053,7 @@ Long result handling:
 | Multilingual speech | Future enhancement | Not implemented | Separate localization validation later |
 | Group ordering and collaborative carts | Future enhancement | Not implemented | Beyond individual-domain reliability |
 | Proactive recommendations | Future enhancement | Not implemented | Requires stronger policy and consent model |
-| Observability | Shared platform requirement | Designed; not implemented | Essential from Phase 1 onward |
+| Observability | Shared platform requirement | Basic logging implemented | Tracing, metrics, and audit persistence remain later work |
 | Deployment | Shared platform requirement | Designed; not implemented | Production only after external approval |
 
 ---

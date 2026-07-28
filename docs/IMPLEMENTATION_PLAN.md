@@ -8,39 +8,46 @@
 - Repository root inventory
 - Git tracked files inventory
 
-Observed repository state:
+Observed repository state after Phase 2 core conversation framework:
 
-- Current tracked file count: 1 (`README.md`)
-- No source code yet
-- No configuration package files yet (`package.json`, `pyproject.toml`, `requirements.txt`, `tsconfig.json` absent)
-- No tests yet
-- No environment examples yet (`.env.example` absent)
+- TypeScript package scaffold exists (`package.json`, `package-lock.json`, `tsconfig.json`)
+- Source module boundaries exist under `src/`
+- Environment example exists (`.env.example`)
+- Baseline tests exist under `tests/`
+- Health/readiness endpoints are implemented
+- Typed shared, Food, Instamart, and Dineout conversation states exist
+- State transition validation exists
+- Session lifecycle and expiration helpers exist
+- Pending-action confirmation service contracts exist
+- Duplicate-message protection exists
+- Runtime commerce integrations are not implemented
 
 ### 1.2 Existing functionality
 
 | File path | Module responsibility | Current status | Dependencies | README alignment | Modification required |
 |---|---|---|---|---|---|
 | `README.md` | Product + architecture specification | Present and comprehensive | N/A | High-level aligned with Swiggy Builders Club model | Minor future corrections only when factual contradictions are discovered |
+| `src/` | Phase 1 backend foundation + Phase 2 conversation core | Present | Node.js, TypeScript, Express, Zod, Pino | Aligned with Phase 1 and Phase 2 scope | Continue with Phase 3 WhatsApp integration |
+| `tests/` | Baseline unit and integration checks | Present | Node built-in test runner | Aligned with Phase 1 and Phase 2 acceptance criteria | Expand by phase |
 
 ### 1.3 Missing functionality
 
-Everything below is required by the README but currently not implemented:
+Everything below is required by the README but still not implemented after Phase 2:
 
-- Application runtime and package management
 - Webhook server
 - WhatsApp ingress/egress integration
-- Conversation state manager
 - Gemini reasoning layer
 - Swiggy OAuth PKCE integration
 - Swiggy MCP client integration
 - Food flow orchestration
-- Safety controls and environment mode gating
-- Testing suite and CI
-- Observability and structured logging
+- Production persistence adapters
+- Full transaction guard integration with real commerce tools
+- CI
+- Tracing, metrics, and production observability
 
 ### 1.4 Incorrect functionality
 
-Current codebase contains no runtime code, so the following were not found:
+Current codebase contains no commerce runtime code, so the following were not found:
 
 - Hard-coded commerce data in code
 - Mock/live mixing issues in code
@@ -54,9 +61,9 @@ Documentation-only risk to track:
 
 - Architecture sections must continue to clearly mark verified vs inferred behavior.
 
-### 1.5 Technical debt risks (pre-code)
+### 1.5 Technical debt risks (early foundation)
 
-1. **Greenfield drift risk**: no baseline scaffold means high chance of ad-hoc structure unless milestones are enforced.
+1. **Scaffold drift risk**: foundation boundaries can still diverge unless later phases keep dependencies one-way.
 2. **Spec-implementation mismatch risk**: large README can diverge from code quickly without acceptance criteria per milestone.
 3. **Safety regression risk**: destructive operations could be implemented before confirmation/idempotency guards if sequencing is not enforced.
 4. **Auth ambiguity risk**: accidental enterprise delegated-auth implementation instead of developer-track auth.
@@ -68,12 +75,12 @@ Documentation-only risk to track:
 
 ### 2.1 Inventory summary
 
-- Runtime modules: none
-- API endpoints: none
-- Data models: none
-- Tests: none
-- Scripts/tasks: none
-- Environment schema: none
+- Runtime modules: Phase 1 bootstrapping and Phase 2 conversation core
+- API endpoints: `/healthz`, `/readyz`
+- Data models: shared domain names, runtime modes, safe error envelopes, conversation states, session context, pending actions, dedup records
+- Tests: config, error envelope, health/readiness integration, state transitions, session lifecycle, confirmation service, dedup, in-memory session store
+- Scripts/tasks: build, dev, start, test, typecheck/lint, format
+- Environment schema: present with safe defaults and transaction gating
 
 ### 2.2 Immediate implication
 
