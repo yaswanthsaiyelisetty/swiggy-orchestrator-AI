@@ -101,7 +101,7 @@ The user should feel they are chatting with an assistant, not operating an app m
 
 ### Implementation sequence
 
-The Phase 1 repository foundation, Phase 2 core conversation framework, Phase 3 WhatsApp webhook foundation, Phase 4 Gemini reasoning foundation, and Phase 5 OAuth/MCP infrastructure foundation are implemented. The first end-to-end commerce milestone remains Food in Phase 6.
+The Phase 1 repository foundation, Phase 2 core conversation framework, Phase 3 WhatsApp webhook foundation, Phase 4 Gemini reasoning foundation, Phase 5 OAuth/MCP infrastructure foundation, and Phase 6 Food domain implementation are implemented. Instamart, Dineout, and multi-domain orchestration remain the next planned commerce modules.
 
 | Module | Product role | Status |
 |---|---|---|
@@ -110,7 +110,7 @@ The Phase 1 repository foundation, Phase 2 core conversation framework, Phase 3 
 | WhatsApp channel foundation | Required channel integration | Phase 3 webhook foundation implemented |
 | Gemini reasoning foundation | Required intent/entity layer | Phase 4 schema and adapter foundation implemented |
 | Swiggy OAuth + shared MCP foundation | Required auth/tool transport layer | Phase 5 implemented |
-| Food domain | First complete commerce module | Planned first; not implemented |
+| Food domain | First complete commerce module | Phase 6 implemented |
 | Instamart domain | Planned core product module | Planned after Food; not implemented |
 | Dineout domain | Planned core product module | Planned after Instamart; not implemented |
 | Multi-domain orchestration | Planned product capability | Planned after individual domain flows are stable |
@@ -628,14 +628,14 @@ Personalization should improve UX without violating privacy constraints.
 
 | Capability | Status |
 |---|---|
-| Food discovery and ordering | Planned core module; first implementation vertical |
+| Food discovery and ordering | Phase 6 implemented |
 | Instamart grocery ordering | Planned core module; implemented after Food |
 | Dineout table booking | Planned core module; implemented after Instamart |
-| Order and delivery tracking | Planned per supported domain |
-| Address and location handling | Planned shared capability |
-| Cart management | Planned for Food and Instamart; Dineout uses booking state |
-| User confirmation | Planned shared safety capability |
-| WhatsApp interaction | Planned shared channel capability |
+| Order and delivery tracking | Food tracking implemented; other domains planned |
+| Address and location handling | Food saved-address resolution implemented; shared expansion planned |
+| Cart management | Food cart/coupon review implemented; Instamart planned; Dineout uses booking state |
+| User confirmation | Shared confirmation service and Food order confirmation implemented |
+| WhatsApp interaction | Phase 3 webhook foundation implemented; Gemini-backed turn orchestration planned |
 | Multi-domain orchestration | Planned after individual domain flows are reliable |
 | Voice-note ordering | Future enhancement |
 | Multilingual speech | Future enhancement |
@@ -783,7 +783,7 @@ For `place_food_order`, `checkout`, and `book_table`:
 
 ### Current repository state
 
-This repository now has a Phase 1 TypeScript foundation, Phase 2 core conversation framework, Phase 3 WhatsApp webhook foundation, Phase 4 Gemini reasoning foundation, and Phase 5 OAuth/MCP infrastructure foundation: package scripts, strict compiler settings, environment validation, structured logging, HTTP bootstrapping, health/readiness endpoints, typed conversation states, transition validation, pending-action confirmation contracts, duplicate-message protection, session lifecycle helpers, WhatsApp webhook verification, raw-body signature validation, inbound text/interactive parsing, outbound message client contracts, Gemini intent/entity schemas, prompt-injection detection, a schema-constrained Gemini adapter boundary, OAuth PKCE helpers, OAuth state and token stores, Swiggy connect/callback/status/reauth/logout routes, a shared JSON-RPC MCP client, per-domain MCP tool allowlists, in-memory test repositories, and baseline tests. Commerce behavior is still intentionally unimplemented.
+This repository now has a Phase 1 TypeScript foundation, Phase 2 core conversation framework, Phase 3 WhatsApp webhook foundation, Phase 4 Gemini reasoning foundation, Phase 5 OAuth/MCP infrastructure foundation, and Phase 6 Food domain implementation: package scripts, strict compiler settings, environment validation, structured logging, HTTP bootstrapping, health/readiness endpoints, typed conversation states, transition validation, pending-action confirmation contracts, duplicate-message protection, session lifecycle helpers, WhatsApp webhook verification, raw-body signature validation, inbound text/interactive parsing, outbound message client contracts, Gemini intent/entity schemas, prompt-injection detection, a schema-constrained Gemini adapter boundary, OAuth PKCE helpers, OAuth state and token stores, Swiggy connect/callback/status/reauth/logout routes, a shared JSON-RPC MCP client, per-domain MCP tool allowlists, Food MCP gateway orchestration, Food cart/confirmation policies, Food HTTP routes, in-memory test repositories, and baseline tests. Instamart, Dineout, full WhatsApp turn orchestration, production persistence, and production observability remain planned.
 
 ### Target directory architecture
 
@@ -880,9 +880,9 @@ swiggy/
 
 ### Phase 6: Food Domain Implementation
 
-- saved-address selection
-- restaurant and menu discovery
-- cart, coupon, confirmation, order, and tracking flow
+- saved-address selection implemented
+- restaurant and menu discovery implemented with `OPEN` restaurant filtering
+- cart, coupon, confirmation, COD order placement, and tracking flow implemented with Food-specific guardrails
 
 ### Phase 7: Instamart Domain Implementation
 

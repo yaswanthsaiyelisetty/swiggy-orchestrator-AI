@@ -42,6 +42,24 @@ describe("health routes", () => {
     assert.equal(body.status, "ready");
     assert.equal(body.runtimeMode, "mock");
     assert.equal(body.destructiveOperationsEnabled, false);
+    assert.deepEqual(body.food, {
+      implemented: true,
+      phase: 6,
+      orderPlacementCapInr: 1_000,
+      paymentMethod: "COD"
+    });
     assert.ok(Array.isArray(body.modules));
+  });
+
+  it("returns safe JSON errors for malformed request bodies", async () => {
+    const response = await fetch(`${baseUrl}/food/addresses`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{"
+    });
+    const body = (await response.json()) as { error?: { code?: string } };
+
+    assert.equal(response.status, 400);
+    assert.equal(body.error?.code, "HTTP_INVALID_JSON_BODY");
   });
 });

@@ -9,7 +9,7 @@ This document defines the final pre-implementation architecture for the platform
 - [0001-implementation-language.md](C:/Users/yaswa/OneDrive/Desktop/projects/swiggy/docs/adr/0001-implementation-language.md)
 - official Swiggy Builders Club docs (`llms.txt`, `llms-full.txt`, and referenced `.md` pages)
 
-No runtime application code is created in this phase.
+The original Phase 0 design did not create runtime code. Current implementation status sections now reflect completed Phases 1 through 6.
 
 ---
 
@@ -51,7 +51,7 @@ No runtime application code is created in this phase.
 - shared tool router
 - shared confirmation and transaction policies
 
-### Food Module MVP
+### Food Module MVP (Phase 6 Implemented)
 
 - Food MCP integration
 - saved-address selection
@@ -1047,7 +1047,7 @@ Long result handling:
 | Authentication | Shared Swiggy connection | Phase 5 foundation implemented | PKCE connect/callback/status/reauth/logout routes and token-store boundary exist |
 | Gemini | Shared reasoning layer | Phase 4 reasoning foundation implemented | Domain/action/entity proposal only; no raw tool execution |
 | Conversation engine | Shared orchestration | Phase 2 core implemented | Typed states, transition validator, session lifecycle, confirmations, dedup; no WhatsApp turn orchestration yet |
-| Food MCP | Planned core module | Shared Phase 5 MCP client implemented; domain flow not implemented | First end-to-end commerce vertical |
+| Food MCP | First implemented core module | Phase 6 Food gateway and service implemented | Saved addresses, `OPEN` restaurant filtering, menu/cart/coupon/confirmation/COD placement/tracking boundaries exist |
 | Instamart MCP | Planned core module | Shared Phase 5 MCP client implemented; domain flow not implemented | Uses independent cart and product variant flow |
 | Dineout MCP | Planned core module | Shared Phase 5 MCP client implemented; domain flow not implemented | Uses booking state and slots |
 | Multi-domain orchestration | Planned core capability | Planned after individual domains; not implemented | Separate confirmations per destructive action |
@@ -1076,6 +1076,7 @@ Long result handling:
 | Intent Validator | enforce schema/allowlist | validate proposal | proposal | validated intent | schema library | validation contract | schema reject | tool injection via model output | MVP | unit |
 | Execution Planner | backend plan creation | map action to steps | validated intent + state | `ExecutionPlan` | routing policy | planner contract | unsupported action | destructive op without guard | MVP | unit |
 | Tool Router | Map internal actions to gateway methods | allowlisted route | execution step | gateway invocation | routing map | route contract | unmapped action | arbitrary tool execution risk | MVP | unit |
+| Food Ordering Service | Coordinate Food flow | saved-address lookup, `OPEN` restaurant filtering, menu search, cart/coupon review, confirmation, COD placement, tracking | OAuth-scoped Food requests | Food MCP envelopes + safe placement result | Food gateway, confirmation service, Food policies | service methods | cart changed, over cap, upstream uncertainty | duplicate order risk, token exposure | Implemented Phase 6 | unit+integration |
 | Food MCP Gateway | Swiggy Food integration | execute documented tools | typed tool requests | typed tool results | MCP transport | gateway interface | upstream errors/timeouts | token exposure | MVP | integration |
 | Instamart MCP Gateway | Swiggy Instamart integration | execute documented grocery tools | typed tool requests | typed tool results | MCP transport | gateway interface | stock/serviceability/upstream errors | token exposure, cart mix-ups | Planned core module | integration |
 | Dineout MCP Gateway | Swiggy Dineout integration | execute documented reservation tools | typed tool requests | typed tool results | MCP transport | gateway interface | slot/bookability/upstream errors | token exposure, booking replay | Planned core module | integration |
@@ -1146,7 +1147,7 @@ Directory rules:
 | Phase 3 | WhatsApp Integration |
 | Phase 4 | Gemini Reasoning foundation implemented |
 | Phase 5 | Swiggy OAuth and Shared MCP Infrastructure foundation implemented |
-| Phase 6 | Food Domain Implementation |
+| Phase 6 | Food Domain Implementation implemented |
 | Phase 7 | Instamart Domain Implementation |
 | Phase 8 | Dineout Domain Implementation |
 | Phase 9 | Multi-Domain Orchestration |
@@ -1164,7 +1165,7 @@ Directory rules:
 | Redirect URI allowlist confirmation | needed for OAuth callbacks | authenticate docs require exact-match allowlist | Engineering | before Phase 5 | High |
 | Multi-user delegated OAuth needed for public launch? | affects architecture complexity | current implementation sequence is controlled developer track | Product | before Phase 10 | Low |
 | WhatsApp test-user constraints and message templates | impacts transport behavior | not in repo yet | Engineering | before Phase 3 | Medium |
-| Transaction permissions for demo account | determines whether placement/checkout/booking is enabled | unknown in current project | Product + Swiggy contact | before Phase 6/7/8 transactions | High |
+| Transaction permissions for demo account | determines whether placement/checkout/booking is enabled for live traffic | unknown in current project | Product + Swiggy contact | before live Phase 6/7/8 transactions | High |
 | Token storage expectations (Firestore vs secret manager combo) | security/compliance implementation detail | ADR chooses Firestore via refs + encryption | Security + Engineering | before Phase 5 | Medium |
 | Outbound tracking-message policy | affects user communication cadence | docs mention polling limits | Product | before Phase 6/7/8 tracking | Low |
 | Production hosting requirements | infra hardening choices | not fixed in repo | Engineering | before Phase 10 | Medium |
@@ -1190,7 +1191,7 @@ Directory rules:
 - Allowlisted tool routing only
 - Confirmation-bound destructive operations only
 - Product scope covers Food, Instamart, Dineout, and later multi-domain orchestration
-- Food domain implementation comes first
+- Food domain implementation completed first
 - TypeScript strict implementation mapping (ADR-0001)
 - Firestore repository abstraction for MVP persistence
 

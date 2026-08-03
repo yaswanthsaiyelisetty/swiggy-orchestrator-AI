@@ -1,19 +1,21 @@
 # Application Source
 
 This module contains the Phase 1 runtime foundation, Phase 2 core conversation framework, Phase
-3 WhatsApp webhook foundation, Phase 4 Gemini reasoning foundation, and Phase 5 OAuth/MCP
+3 WhatsApp webhook foundation, Phase 4 Gemini reasoning foundation, Phase 5 OAuth/MCP
 infrastructure foundation for Swiggy AI Concierge. It establishes configuration loading,
 logging, HTTP bootstrapping, health checks, error envelopes, typed conversation states, transition
 validation, pending confirmations, duplicate-message protection, session lifecycle helpers,
 WhatsApp webhook verification, raw-body signature validation, inbound message parsing, outbound
 message contracts, Gemini intent/entity validation, prompt-injection checks, a Gemini SDK adapter
-boundary, OAuth PKCE routes and stores, a shared Swiggy MCP client, domain tool allowlists, and
-named module boundaries for the later Food, Instamart, and Dineout commerce work.
+boundary, OAuth PKCE routes and stores, a shared Swiggy MCP client, domain tool allowlists, and the
+Phase 6 Food domain implementation. Instamart and Dineout remain planned domain modules.
 
 ## Overview
 
-The source tree is a modular monolith. Phase 5 implements OAuth/MCP infrastructure only and still
-avoids checkout, order placement, booking, and tracking behavior.
+The source tree is a modular monolith. Phase 6 implements the Food application boundary, Food MCP
+gateway, and thin Food HTTP routes for saved addresses, discovery, cart/coupon review,
+confirmation-bound COD placement, and tracking. Instamart checkout, Dineout booking, and
+Gemini-backed WhatsApp turn orchestration remain later phases.
 
 ## Core Responsibilities
 
@@ -37,15 +39,20 @@ avoids checkout, order placement, booking, and tracking behavior.
 - Store Swiggy token metadata behind a token-store boundary.
 - Provide Swiggy OAuth status, reauth, and logout endpoints.
 - Route shared MCP JSON-RPC `tools/call` requests only through domain allowlists.
-- Preserve clear folder boundaries for future application and infrastructure modules.
+- Provide Food-specific policies for cart total caps, COD payment, tracking throttles, and
+  restaurant-switch acknowledgement.
+- Coordinate Food saved-address lookup, restaurant/menu discovery, cart updates, coupon review,
+  order confirmation, placement, uncertain-placement recovery, and tracking.
+- Preserve clear folder boundaries for later Instamart and Dineout modules.
 
 ## Non-Responsibilities
 
-- No domain-level Swiggy MCP commerce orchestration.
 - No Gemini-backed WhatsApp turn processing.
 - No raw MCP tool execution from Gemini output.
 - No production OAuth token persistence adapter.
-- No cart, checkout, order, or booking execution.
+- No Instamart checkout or Dineout booking execution yet.
+- No live transaction permission guarantee; external Swiggy/demo approvals and runtime flags still
+  control production use.
 
 ## Dependencies
 
@@ -80,6 +87,16 @@ The server defaults to `APP_PORT=3000` and exposes:
 - `GET /oauth/swiggy/status`
 - `GET /oauth/swiggy/reauth`
 - `POST /oauth/swiggy/logout`
+- `POST /food/addresses`
+- `POST /food/restaurants/search`
+- `POST /food/menu/search`
+- `POST /food/menu/restaurant`
+- `POST /food/cart/items`
+- `POST /food/coupons`
+- `POST /food/coupons/apply`
+- `POST /food/order/confirm`
+- `POST /food/order/place`
+- `POST /food/order/track`
 - `GET /webhooks/whatsapp`
 - `POST /webhooks/whatsapp`
 
@@ -106,6 +123,10 @@ The server defaults to `APP_PORT=3000` and exposes:
 | `SwiggyOAuthService` | Starts PKCE auth, validates callbacks, stores token refs, reports status, and logs out. |
 | `createPkcePair()` | Generates OAuth PKCE verifier/challenge pairs. |
 | `SwiggyMcpClient` | Calls allowlisted Swiggy MCP tools through JSON-RPC. |
+| `SwiggyFoodMcpGateway` | Maps Food service calls to documented Food MCP tools. |
+| `FoodOrderingService` | Coordinates Food discovery, cart/coupon review, confirmation, COD placement, and tracking. |
+| `createFoodCartSnapshotHash()` | Hashes authoritative Food cart snapshots for confirmation binding. |
+| `FOOD_CART_TOTAL_CAP_INR` | Food order placement cap enforced before confirmation and placement. |
 | `isAllowedSwiggyMcpTool()` | Checks per-domain Swiggy MCP allowlists. |
 | `getSwiggyMcpEndpoints()` | Returns configured domain MCP endpoints. |
 
@@ -117,6 +138,7 @@ src/
     authentication/
     commerce/
     conversation/
+    food/
     reasoning/
     tracking/
     whatsapp/
@@ -125,6 +147,7 @@ src/
   domain/
     confirmation/
     conversation/
+    food/
     reasoning/
     shared/
     swiggy/

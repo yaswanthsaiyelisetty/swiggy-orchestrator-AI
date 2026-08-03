@@ -3,9 +3,11 @@ import { pinoHttp } from "pino-http";
 import type { Logger } from "pino";
 
 import type { SwiggyOAuthService } from "../../application/authentication/index.js";
+import type { FoodOrderingService } from "../../application/food/index.js";
 import type { WhatsAppWebhookHandler } from "../../application/whatsapp/webhookHandler.js";
 import type { AppConfig } from "../../config/environment.js";
-import { toSafeErrorEnvelope } from "../../domain/shared/errors.js";
+import { toSafeErrorEnvelope, type SafeErrorEnvelope } from "../../domain/shared/errors.js";
+import { createFoodRouter } from "./foodRoutes.js";
 import { createHealthRouter } from "./healthRoutes.js";
 import { createOAuthRouter } from "./oauthRoutes.js";
 import { captureRawBody } from "./rawBody.js";
@@ -14,6 +16,7 @@ import { createWhatsAppWebhookRouter } from "./whatsappWebhookRoutes.js";
 export interface HttpAppDependencies {
   config: AppConfig;
   logger: Logger;
+  foodOrderingService?: FoodOrderingService;
   swiggyOAuthService: SwiggyOAuthService;
   whatsappWebhookHandler: WhatsAppWebhookHandler;
 }
@@ -21,6 +24,7 @@ export interface HttpAppDependencies {
 export function createHttpApp({
   config,
   logger,
+  foodOrderingService,
   swiggyOAuthService,
   whatsappWebhookHandler
 }: HttpAppDependencies): Express {
@@ -36,6 +40,11 @@ export function createHttpApp({
 
   app.use(createHealthRouter(config));
   app.use(createOAuthRouter({ swiggyOAuthService }));
+
+  if (foodOrderingService) {
+    app.use(createFoodRouter({ foodOrderingService, swiggyOAuthService }));
+  }
+
   app.use(createWhatsAppWebhookRouter({ config, handler: whatsappWebhookHandler }));
 
   app.use((_request, response) => {
@@ -49,9 +58,10 @@ export function createHttpApp({
 
   app.use((error: unknown, request: Request, response: Response, _next: NextFunction) => {
     const correlationId = request.id ? String(request.id) : undefined;
-    const safeError = toSafeErrorEnvelope(error, correlationId);
+    const safeError = toHttpSafeErrorEnvelope(error, correlationId);
+    const requestLogger = request.log ?? logger;
 
-    request.log.error({ err: error, safeError }, "request_failed");
+    requestLogger.error({ err: error, safeError }, "request_failed");
 
     response.status(toHttpStatus(safeError.category)).json({
       error: safeError
@@ -77,4 +87,31 @@ function toHttpStatus(category: ReturnType<typeof toSafeErrorEnvelope>["category
     case "internal":
       return 500;
   }
+}
+
+function toHttpSafeErrorEnvelope(
+  error: unknown,
+  fallbackCorrelationId?: string
+): SafeErrorEnvelope {
+  if (isMalformedJsonBodyError(error)) {
+    return {
+      code: "HTTP_INVALID_JSON_BODY",
+      category: "input",
+      message: "Request body must be valid JSON.",
+      severity: "warn",
+      correlationId: fallbackCorrelationId
+    };
+  }
+
+  return toSafeErrorEnvelope(error, fallbackCorrelationId);
+}
+
+function isMalformedJsonBodyError(error: unknown): boolean {
+  if (!(error instanceof SyntaxError)) {
+    return false;
+  }
+
+  const details = error as { status?: number; type?: string };
+
+  return details.status === 400 && details.type === "entity.parse.failed";
 }

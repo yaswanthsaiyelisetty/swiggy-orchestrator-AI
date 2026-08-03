@@ -227,6 +227,36 @@ export class SwiggyOAuthService {
     };
   }
 
+  public async getRequiredAccessToken(userId: string): Promise<string> {
+    const token = await this.tokenStore.get(userId);
+
+    if (!token) {
+      throw new DomainError({
+        code: "SWIGGY_OAUTH_TOKEN_MISSING",
+        category: "authentication",
+        message: "User must connect their Swiggy account before Food actions.",
+        severity: "warn",
+        correlationId: undefined
+      });
+    }
+
+    const secondsUntilExpiry = Math.floor(
+      (token.expiresAt.getTime() - this.now().getTime()) / 1000
+    );
+
+    if (secondsUntilExpiry <= TOKEN_REFRESH_WINDOW_SECONDS) {
+      throw new DomainError({
+        code: "SWIGGY_OAUTH_REAUTH_REQUIRED",
+        category: "authentication",
+        message: "Swiggy authorization has expired or is about to expire.",
+        severity: "warn",
+        correlationId: undefined
+      });
+    }
+
+    return token.accessToken;
+  }
+
   public async logout(userId: string): Promise<SwiggyLogoutResult> {
     const token = await this.tokenStore.get(userId);
 

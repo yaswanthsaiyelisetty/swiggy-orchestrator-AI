@@ -31,6 +31,18 @@ export {
   type ReasoningTurnInput
 } from "./application/reasoning/index.js";
 export {
+  FoodOrderingService,
+  createFoodCartSnapshotHash,
+  extractFoodCartTotalInr,
+  extractOpenRestaurants,
+  type FoodCartItemInput,
+  type FoodMcpGateway,
+  type FoodMcpToolEnvelope,
+  type FoodOrderConfirmationRequest,
+  type FoodOrderPlacementResult,
+  type FoodRestaurantSummary
+} from "./application/food/index.js";
+export {
   WhatsAppWebhookHandler,
   type IncomingWhatsAppMessage,
   type ParsedWhatsAppWebhookEvent,
@@ -44,6 +56,11 @@ export {
   type ReasoningAction,
   type ReasoningDomain
 } from "./domain/reasoning/intent.js";
+export {
+  FOOD_CART_TOTAL_CAP_INR,
+  FOOD_PAYMENT_METHOD,
+  FOOD_TRACKING_MIN_POLL_SECONDS
+} from "./domain/food/policies.js";
 export { SUPPORTED_DOMAINS, type CommerceDomain } from "./domain/shared/domain.js";
 export { DomainError, toSafeErrorEnvelope } from "./domain/shared/errors.js";
 export {
@@ -71,3 +88,4 @@ export {
 } from "./transport/whatsapp/signature.js";
 export { parseWhatsAppWebhookPayload } from "./transport/whatsapp/webhookPayloadParser.js";
 export { SwiggyMcpClient } from "./infrastructure/swiggy/mcpClient.js";
+export { SwiggyFoodMcpGateway } from "./infrastructure/swiggy/foodMcpGateway.js";

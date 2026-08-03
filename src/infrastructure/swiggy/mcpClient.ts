@@ -19,8 +19,8 @@ export interface CallSwiggyMcpToolInput {
   toolName: string;
   toolArguments: Record<string, unknown>;
   accessToken: string;
-  confirmationAccepted?: boolean;
-  correlationId?: string;
+  confirmationAccepted?: boolean | undefined;
+  correlationId?: string | undefined;
 }
 
 export interface SwiggyMcpToolCallResult {

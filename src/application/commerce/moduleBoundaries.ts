@@ -1,7 +1,10 @@
 import type { CommerceDomain } from "../../domain/shared/domain.js";
 
 export type ModuleImplementationStatus =
-  "foundation_ready" | "planned_first_vertical" | "planned_core_module";
+  | "foundation_ready"
+  | "implemented_first_vertical"
+  | "planned_first_vertical"
+  | "planned_core_module";
 
 export interface CommerceModuleBoundary {
   domain: CommerceDomain;
@@ -13,7 +16,7 @@ export interface CommerceModuleBoundary {
 export const COMMERCE_MODULE_BOUNDARIES: readonly CommerceModuleBoundary[] = [
   {
     domain: "food",
-    status: "planned_first_vertical",
+    status: "implemented_first_vertical",
     phase: 6,
     ownsTransactions: true
   },

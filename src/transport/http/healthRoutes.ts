@@ -53,6 +53,12 @@ export function createHealthRouter(config: AppConfig): Router {
           dineout: listSwiggyMcpTools("dineout").length
         }
       },
+      food: {
+        implemented: true,
+        phase: 6,
+        orderPlacementCapInr: 1_000,
+        paymentMethod: "COD"
+      },
       modules: COMMERCE_MODULE_BOUNDARIES
     });
   });
