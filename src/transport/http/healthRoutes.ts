@@ -59,6 +59,13 @@ export function createHealthRouter(config: AppConfig): Router {
         orderPlacementCapInr: 1_000,
         paymentMethod: "COD"
       },
+      instamart: {
+        implemented: true,
+        phase: 7,
+        checkoutCapInr: 1_000,
+        minimumOrderInr: 99,
+        paymentMethod: "Cash"
+      },
       modules: COMMERCE_MODULE_BOUNDARIES
     });
   });

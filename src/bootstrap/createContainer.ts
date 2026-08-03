@@ -1,6 +1,7 @@
 import { MessageDeduplicator } from "../application/conversation/messageDeduplicator.js";
 import { PendingActionConfirmationService } from "../application/conversation/confirmationService.js";
 import { FoodOrderingService } from "../application/food/foodOrderingService.js";
+import { InstamartOrderingService } from "../application/instamart/instamartOrderingService.js";
 import { GeminiReasoningService } from "../application/reasoning/reasoningService.js";
 import { SwiggyOAuthService } from "../application/authentication/swiggyOAuthService.js";
 import { WhatsAppWebhookHandler } from "../application/whatsapp/webhookHandler.js";
@@ -19,6 +20,7 @@ import {
   getSwiggyOAuthEndpoints
 } from "../infrastructure/swiggy/endpoints.js";
 import { SwiggyFoodMcpGateway } from "../infrastructure/swiggy/foodMcpGateway.js";
+import { SwiggyInstamartMcpGateway } from "../infrastructure/swiggy/instamartMcpGateway.js";
 import { SwiggyMcpClient } from "../infrastructure/swiggy/mcpClient.js";
 import { SwiggyOAuthHttpClient } from "../infrastructure/swiggy/oauthClient.js";
 import { createWhatsAppOutboundClient } from "../infrastructure/whatsapp/createWhatsAppOutboundClient.js";
@@ -31,6 +33,7 @@ export interface AppContainer {
   swiggyOAuthService: SwiggyOAuthService;
   swiggyMcpClient: SwiggyMcpClient;
   foodOrderingService: FoodOrderingService;
+  instamartOrderingService: InstamartOrderingService;
   whatsappWebhookHandler: WhatsAppWebhookHandler;
   httpApp: ReturnType<typeof createHttpApp>;
 }
@@ -67,6 +70,10 @@ export function createContainer(env: NodeJS.ProcessEnv = process.env): AppContai
     gateway: new SwiggyFoodMcpGateway(swiggyMcpClient),
     confirmationService: new PendingActionConfirmationService(new InMemoryPendingActionStore())
   });
+  const instamartOrderingService = new InstamartOrderingService({
+    gateway: new SwiggyInstamartMcpGateway(swiggyMcpClient),
+    confirmationService: new PendingActionConfirmationService(new InMemoryPendingActionStore())
+  });
   const whatsappWebhookHandler = new WhatsAppWebhookHandler({
     deduplicator: messageDeduplicator,
     outboundClient: createWhatsAppOutboundClient(config)
@@ -75,6 +82,7 @@ export function createContainer(env: NodeJS.ProcessEnv = process.env): AppContai
     config,
     logger,
     foodOrderingService,
+    instamartOrderingService,
     swiggyOAuthService,
     whatsappWebhookHandler
   });
@@ -86,6 +94,7 @@ export function createContainer(env: NodeJS.ProcessEnv = process.env): AppContai
     swiggyOAuthService,
     swiggyMcpClient,
     foodOrderingService,
+    instamartOrderingService,
     whatsappWebhookHandler,
     httpApp
   };

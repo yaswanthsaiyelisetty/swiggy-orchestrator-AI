@@ -4,11 +4,13 @@ import type { Logger } from "pino";
 
 import type { SwiggyOAuthService } from "../../application/authentication/index.js";
 import type { FoodOrderingService } from "../../application/food/index.js";
+import type { InstamartOrderingService } from "../../application/instamart/index.js";
 import type { WhatsAppWebhookHandler } from "../../application/whatsapp/webhookHandler.js";
 import type { AppConfig } from "../../config/environment.js";
 import { toSafeErrorEnvelope, type SafeErrorEnvelope } from "../../domain/shared/errors.js";
 import { createFoodRouter } from "./foodRoutes.js";
 import { createHealthRouter } from "./healthRoutes.js";
+import { createInstamartRouter } from "./instamartRoutes.js";
 import { createOAuthRouter } from "./oauthRoutes.js";
 import { captureRawBody } from "./rawBody.js";
 import { createWhatsAppWebhookRouter } from "./whatsappWebhookRoutes.js";
@@ -17,6 +19,7 @@ export interface HttpAppDependencies {
   config: AppConfig;
   logger: Logger;
   foodOrderingService?: FoodOrderingService;
+  instamartOrderingService?: InstamartOrderingService;
   swiggyOAuthService: SwiggyOAuthService;
   whatsappWebhookHandler: WhatsAppWebhookHandler;
 }
@@ -25,6 +28,7 @@ export function createHttpApp({
   config,
   logger,
   foodOrderingService,
+  instamartOrderingService,
   swiggyOAuthService,
   whatsappWebhookHandler
 }: HttpAppDependencies): Express {
@@ -43,6 +47,10 @@ export function createHttpApp({
 
   if (foodOrderingService) {
     app.use(createFoodRouter({ foodOrderingService, swiggyOAuthService }));
+  }
+
+  if (instamartOrderingService) {
+    app.use(createInstamartRouter({ instamartOrderingService, swiggyOAuthService }));
   }
 
   app.use(createWhatsAppWebhookRouter({ config, handler: whatsappWebhookHandler }));

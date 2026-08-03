@@ -2,14 +2,14 @@
 
 ## 1. Purpose and Scope
 
-This document defines the final pre-implementation architecture for the platform and planned product modules, and validates design consistency with:
+This document defines the current architecture for the platform and product modules, and validates design consistency with:
 
 - [README.md](C:/Users/yaswa/OneDrive/Desktop/projects/swiggy/README.md)
 - [IMPLEMENTATION_PLAN.md](C:/Users/yaswa/OneDrive/Desktop/projects/swiggy/docs/IMPLEMENTATION_PLAN.md)
 - [0001-implementation-language.md](C:/Users/yaswa/OneDrive/Desktop/projects/swiggy/docs/adr/0001-implementation-language.md)
 - official Swiggy Builders Club docs (`llms.txt`, `llms-full.txt`, and referenced `.md` pages)
 
-The original Phase 0 design did not create runtime code. Current implementation status sections now reflect completed Phases 1 through 6.
+The original Phase 0 design did not create runtime code. Current implementation status sections now reflect completed Phases 1 through 7.
 
 ---
 
@@ -63,9 +63,20 @@ The original Phase 0 design did not create runtime code. Current implementation 
 - safe Food order placement
 - Food order tracking
 
+### Instamart Module MVP (Phase 7 Implemented)
+
+- Instamart MCP integration
+- saved-address selection and address create/delete flows
+- product search and go-to item discovery
+- variant/`spinId` cart updates
+- Instamart cart and coupon handling
+- live payment-option check
+- explicit checkout confirmation
+- safe Instamart checkout
+- Instamart order tracking
+
 ### Planned Core Modules
 
-- Instamart domain implementation after Food flow stabilization
 - Dineout domain implementation after Instamart flow stabilization
 - multi-domain orchestration after individual domain flows are reliable
 
@@ -698,6 +709,9 @@ Pattern:
 | `im.update_cart` | `update_cart` | `{ selectedAddressId, items }` | authoritative cart mutation result | safe_mutation | `IM_CART_REVIEW` | yes | no |
 | `im.get_cart` | `get_cart` | `{}` | authoritative cart + bill + `availablePaymentMethods` | safe_read | `IM_CART_REVIEW`,`IM_AWAITING_CONFIRMATION`,`IM_CHECKOUT_PROCESSING` | yes | no |
 | `im.clear_cart` | `clear_cart` | `{}` | cleared Instamart cart result | safe_mutation | `IM_CART_REVIEW` | yes | explicit user consent |
+| `im.list_coupons` | `list_coupons` | `{ addressId }` | available Instamart coupons | safe_read | `IM_CART_REVIEW` | yes | no |
+| `im.apply_coupon` | `apply_coupon` | `{ addressId, couponCode }` | coupon application result | safe_mutation | `IM_CART_REVIEW` | yes | no |
+| `im.get_payment_options` | `get_payment_options` | `{}` | live payment options for checkout | safe_read | `IM_AWAITING_CONFIRMATION`,`IM_CHECKOUT_PROCESSING` | yes | no |
 | `im.checkout` | `checkout` | `{ addressId, paymentMethod? }` | order confirmation payload | non_idempotent | `IM_CHECKOUT_PROCESSING` | yes | yes |
 | `im.get_orders` | `get_orders` | `{ count?, orderType?, activeOnly? }` | order list/status check | safe_read | `IM_CHECKOUT_PROCESSING`,`IM_TRACKING`,`ERROR_RECOVERY` | yes | no |
 | `im.get_order_details` | `get_order_details` | `{ orderId }` | order details | safe_read | `IM_TRACKING`,`READY` | yes | no |
@@ -743,7 +757,7 @@ Food-specific rules:
 
 Sequence:
 
-`get_addresses -> address selection -> search_products/your_go_to_items -> product variant selection -> update_cart -> get_cart -> explicit confirmation -> checkout -> track_order`
+`get_addresses -> address selection -> search_products/your_go_to_items -> product variant selection -> update_cart -> get_cart -> optional list_coupons/apply_coupon -> get_payment_options -> explicit confirmation -> checkout -> track_order`
 
 Instamart-specific rules:
 
@@ -753,7 +767,8 @@ Instamart-specific rules:
 - Instamart `update_cart` replaces the cart with the provided `items` payload.
 - Food and Instamart carts are independent Swiggy-owned carts; never use one local application cart for both.
 - refresh `get_cart` before confirmation and before `checkout`.
-- show only `availablePaymentMethods` returned by `get_cart`.
+- show only live payment options returned by `get_payment_options`.
+- use Cash for the current checkout path only when Swiggy reports it as available.
 - enforce documented Instamart order restrictions, including INR 1000 checkout cap and minimum-order/serviceability failures.
 - do not blind-retry `checkout`; use `get_orders` before retrying after uncertain failure.
 - tell users to contact Swiggy customer care for Instamart cancellation unless an official cancellation tool exists.
@@ -1048,7 +1063,7 @@ Long result handling:
 | Gemini | Shared reasoning layer | Phase 4 reasoning foundation implemented | Domain/action/entity proposal only; no raw tool execution |
 | Conversation engine | Shared orchestration | Phase 2 core implemented | Typed states, transition validator, session lifecycle, confirmations, dedup; no WhatsApp turn orchestration yet |
 | Food MCP | First implemented core module | Phase 6 Food gateway and service implemented | Saved addresses, `OPEN` restaurant filtering, menu/cart/coupon/confirmation/COD placement/tracking boundaries exist |
-| Instamart MCP | Planned core module | Shared Phase 5 MCP client implemented; domain flow not implemented | Uses independent cart and product variant flow |
+| Instamart MCP | Second implemented core module | Phase 7 Instamart gateway and service implemented | Address flows, independent cart, product variant/`spinId` handling, coupon/payment review, confirmation-bound Cash checkout, and tracking boundaries exist |
 | Dineout MCP | Planned core module | Shared Phase 5 MCP client implemented; domain flow not implemented | Uses booking state and slots |
 | Multi-domain orchestration | Planned core capability | Planned after individual domains; not implemented | Separate confirmations per destructive action |
 | Personalization | Core-light, enhancement-heavy | Minimal hints planned; advanced memory future | Privacy-safe retention required |
@@ -1078,7 +1093,8 @@ Long result handling:
 | Tool Router | Map internal actions to gateway methods | allowlisted route | execution step | gateway invocation | routing map | route contract | unmapped action | arbitrary tool execution risk | MVP | unit |
 | Food Ordering Service | Coordinate Food flow | saved-address lookup, `OPEN` restaurant filtering, menu search, cart/coupon review, confirmation, COD placement, tracking | OAuth-scoped Food requests | Food MCP envelopes + safe placement result | Food gateway, confirmation service, Food policies | service methods | cart changed, over cap, upstream uncertainty | duplicate order risk, token exposure | Implemented Phase 6 | unit+integration |
 | Food MCP Gateway | Swiggy Food integration | execute documented tools | typed tool requests | typed tool results | MCP transport | gateway interface | upstream errors/timeouts | token exposure | MVP | integration |
-| Instamart MCP Gateway | Swiggy Instamart integration | execute documented grocery tools | typed tool requests | typed tool results | MCP transport | gateway interface | stock/serviceability/upstream errors | token exposure, cart mix-ups | Planned core module | integration |
+| Instamart Ordering Service | Coordinate Instamart flow | address lookup/create/delete consent, product/go-to discovery, cart/coupon review, payment-option check, confirmation, Cash checkout, tracking | OAuth-scoped Instamart requests | Instamart MCP envelopes + safe checkout result | Instamart gateway, confirmation service, Instamart policies | service methods | cart changed, under minimum, over cap, payment unavailable, upstream uncertainty | duplicate order risk, token exposure, cart mix-ups | Implemented Phase 7 | unit+integration |
+| Instamart MCP Gateway | Swiggy Instamart integration | execute documented grocery tools | typed tool requests | typed tool results | MCP transport | gateway interface | stock/serviceability/upstream errors | token exposure, cart mix-ups | Implemented Phase 7 | integration |
 | Dineout MCP Gateway | Swiggy Dineout integration | execute documented reservation tools | typed tool requests | typed tool results | MCP transport | gateway interface | slot/bookability/upstream errors | token exposure, booking replay | Planned core module | integration |
 | OAuth Service | auth connect/callback/status/reauth/logout | PKCE + state + token refs | auth requests/callbacks | auth status | OAuth client + token store | auth contract | state mismatch, token exchange failure | CSRF/token leakage | Implemented foundation | integration |
 | Transaction Guard | safety enforcement | confirmation and policy checks | plan + context | allowed/blocked | session+confirmation repos | guard contract | false positives/negatives | accidental destructive ops | MVP | unit |
@@ -1087,7 +1103,7 @@ Long result handling:
 | Confirmation Service | bind explicit consent | issue/validate/consume confirmations | action+snapshot | confirmation decision | confirmation repo | confirmation contract | expired/invalid confirmations | replayed yes intent | MVP | unit+integration |
 | Audit Logger | immutable operational trace | log security/significant events | event payload | persisted audit event | audit repo/logger | audit contract | write failures | secret logging risk | MVP | unit/integration |
 
-Voice handlers, group-ordering handlers, collaborative-cart features, proactive recommendation modules, and advanced personalization modules are **FUTURE ENHANCEMENT**. Instamart and Dineout gateways are planned core modules, but not part of the first Food implementation vertical.
+Voice handlers, group-ordering handlers, collaborative-cart features, proactive recommendation modules, and advanced personalization modules are **FUTURE ENHANCEMENT**. Dineout is the remaining planned single-domain commerce module before multi-domain orchestration.
 
 ---
 
@@ -1107,11 +1123,15 @@ src/
 â”‚   â”œâ”€â”€ reasoning/
 â”‚   â”œâ”€â”€ authentication/
 â”‚   â”œâ”€â”€ commerce/
+â”‚   â”œâ”€â”€ food/
+â”‚   â”œâ”€â”€ instamart/
 â”‚   â””â”€â”€ tracking/
 â”œâ”€â”€ domain/
 â”‚   â”œâ”€â”€ users/
 â”‚   â”œâ”€â”€ conversation/
 â”‚   â”œâ”€â”€ confirmation/
+â”‚   â”œâ”€â”€ food/
+â”‚   â”œâ”€â”€ instamart/
 â”‚   â”œâ”€â”€ reasoning/
 â”‚   â”œâ”€â”€ swiggy/
 â”‚   â””â”€â”€ shared/
@@ -1148,7 +1168,7 @@ Directory rules:
 | Phase 4 | Gemini Reasoning foundation implemented |
 | Phase 5 | Swiggy OAuth and Shared MCP Infrastructure foundation implemented |
 | Phase 6 | Food Domain Implementation implemented |
-| Phase 7 | Instamart Domain Implementation |
+| Phase 7 | Instamart Domain Implementation implemented |
 | Phase 8 | Dineout Domain Implementation |
 | Phase 9 | Multi-Domain Orchestration |
 | Phase 10 | Production Readiness |
@@ -1177,7 +1197,7 @@ Directory rules:
 - OAuth 2.1 + PKCE flow and endpoints (**VERIFIED SWIGGY BEHAVIOUR**)
 - Dynamic Client Registration exists at `POST /auth/register` (**VERIFIED SWIGGY BEHAVIOUR**)
 - Access token lifetime (5 days), refresh token not wired in v1.0 (**VERIFIED SWIGGY BEHAVIOUR**)
-- Tool counts and endpoints: Food 14, Instamart 13, Dineout 8 in each overview page's tool count; navigation sidebars may include overview links separately (**VERIFIED SWIGGY BEHAVIOUR**)
+- Endpoint mapping and documented per-domain tool names for Food, Instamart, and Dineout; code-level allowlists live in `src/domain/swiggy/mcpTools.ts` because Swiggy reference page counts can change over time (**VERIFIED SWIGGY BEHAVIOUR**)
 - Food, Instamart, Dineout, and combined-flow recipe references and key safety notes (explicit confirmation, non-idempotent order placement/checkout/booking) (**VERIFIED SWIGGY BEHAVIOUR**)
 - Error envelope currently message-led; symbolic error registry planned (**VERIFIED SWIGGY BEHAVIOUR**)
 
@@ -1192,6 +1212,7 @@ Directory rules:
 - Confirmation-bound destructive operations only
 - Product scope covers Food, Instamart, Dineout, and later multi-domain orchestration
 - Food domain implementation completed first
+- Instamart domain implementation completed second
 - TypeScript strict implementation mapping (ADR-0001)
 - Firestore repository abstraction for MVP persistence
 

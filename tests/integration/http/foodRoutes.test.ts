@@ -45,10 +45,14 @@ describe("Food HTTP routes", () => {
 
   it("requires a connected Swiggy account before Food actions", async () => {
     const response = await postJson(`${baseUrl}/food/addresses`, { userId: "missing-user" });
-    const body = (await response.json()) as { error?: { code?: string } };
+    const body = (await response.json()) as { error?: { code?: string; message?: string } };
 
     assert.equal(response.status, 401);
     assert.equal(body.error?.code, "SWIGGY_OAUTH_TOKEN_MISSING");
+    assert.equal(
+      body.error?.message,
+      "User must connect their Swiggy account before Swiggy commerce actions."
+    );
   });
 
   it("returns only OPEN restaurants from Food search", async () => {

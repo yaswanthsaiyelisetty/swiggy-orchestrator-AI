@@ -3,6 +3,7 @@ import type { CommerceDomain } from "../../domain/shared/domain.js";
 export type ModuleImplementationStatus =
   | "foundation_ready"
   | "implemented_first_vertical"
+  | "implemented_core_module"
   | "planned_first_vertical"
   | "planned_core_module";
 
@@ -22,7 +23,7 @@ export const COMMERCE_MODULE_BOUNDARIES: readonly CommerceModuleBoundary[] = [
   },
   {
     domain: "instamart",
-    status: "planned_core_module",
+    status: "implemented_core_module",
     phase: 7,
     ownsTransactions: true
   },

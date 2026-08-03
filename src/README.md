@@ -8,14 +8,16 @@ validation, pending confirmations, duplicate-message protection, session lifecyc
 WhatsApp webhook verification, raw-body signature validation, inbound message parsing, outbound
 message contracts, Gemini intent/entity validation, prompt-injection checks, a Gemini SDK adapter
 boundary, OAuth PKCE routes and stores, a shared Swiggy MCP client, domain tool allowlists, and the
-Phase 6 Food domain implementation. Instamart and Dineout remain planned domain modules.
+Phase 6 Food and Phase 7 Instamart domain implementations. Dineout remains a planned domain module.
 
 ## Overview
 
 The source tree is a modular monolith. Phase 6 implements the Food application boundary, Food MCP
 gateway, and thin Food HTTP routes for saved addresses, discovery, cart/coupon review,
-confirmation-bound COD placement, and tracking. Instamart checkout, Dineout booking, and
-Gemini-backed WhatsApp turn orchestration remain later phases.
+confirmation-bound COD placement, and tracking. Phase 7 adds the Instamart application boundary,
+Instamart MCP gateway, and thin Instamart HTTP routes for address flows, product discovery,
+cart/coupon review, payment-option checks, confirmation-bound Cash checkout, and tracking. Dineout
+booking and Gemini-backed WhatsApp turn orchestration remain later phases.
 
 ## Core Responsibilities
 
@@ -43,16 +45,20 @@ Gemini-backed WhatsApp turn orchestration remain later phases.
   restaurant-switch acknowledgement.
 - Coordinate Food saved-address lookup, restaurant/menu discovery, cart updates, coupon review,
   order confirmation, placement, uncertain-placement recovery, and tracking.
-- Preserve clear folder boundaries for later Instamart and Dineout modules.
+- Provide Instamart-specific policies for cart total caps, minimum order, Cash payment availability,
+  and tracking throttles.
+- Coordinate Instamart address flows, product discovery, cart updates, coupon review, payment-option
+  checks, checkout confirmation, checkout, uncertain-checkout recovery, and tracking.
+- Preserve clear folder boundaries for later Dineout modules.
 
 ## Non-Responsibilities
 
 - No Gemini-backed WhatsApp turn processing.
 - No raw MCP tool execution from Gemini output.
 - No production OAuth token persistence adapter.
-- No Instamart checkout or Dineout booking execution yet.
-- No live transaction permission guarantee; external Swiggy/demo approvals and runtime flags still
-  control production use.
+- No Dineout booking execution yet.
+- No live transaction permission guarantee for Food or Instamart; external Swiggy/demo approvals
+  and runtime flags still control production use.
 
 ## Dependencies
 
@@ -97,6 +103,20 @@ The server defaults to `APP_PORT=3000` and exposes:
 - `POST /food/order/confirm`
 - `POST /food/order/place`
 - `POST /food/order/track`
+- `POST /instamart/addresses`
+- `POST /instamart/addresses/create`
+- `POST /instamart/addresses/delete`
+- `POST /instamart/products/search`
+- `POST /instamart/products/go-to`
+- `POST /instamart/cart/items`
+- `POST /instamart/cart/clear`
+- `POST /instamart/coupons`
+- `POST /instamart/coupons/apply`
+- `POST /instamart/payment/options`
+- `POST /instamart/checkout/confirm`
+- `POST /instamart/checkout/place`
+- `POST /instamart/orders`
+- `POST /instamart/order/track`
 - `GET /webhooks/whatsapp`
 - `POST /webhooks/whatsapp`
 
@@ -127,6 +147,10 @@ The server defaults to `APP_PORT=3000` and exposes:
 | `FoodOrderingService` | Coordinates Food discovery, cart/coupon review, confirmation, COD placement, and tracking. |
 | `createFoodCartSnapshotHash()` | Hashes authoritative Food cart snapshots for confirmation binding. |
 | `FOOD_CART_TOTAL_CAP_INR` | Food order placement cap enforced before confirmation and placement. |
+| `SwiggyInstamartMcpGateway` | Maps Instamart service calls to documented Instamart MCP tools. |
+| `InstamartOrderingService` | Coordinates Instamart address, product, cart/coupon, payment, confirmation, checkout, and tracking flows. |
+| `createInstamartCartSnapshotHash()` | Hashes authoritative Instamart cart snapshots for confirmation binding. |
+| `INSTAMART_CART_TOTAL_CAP_INR` | Instamart checkout cap enforced before confirmation and checkout. |
 | `isAllowedSwiggyMcpTool()` | Checks per-domain Swiggy MCP allowlists. |
 | `getSwiggyMcpEndpoints()` | Returns configured domain MCP endpoints. |
 
@@ -139,6 +163,7 @@ src/
     commerce/
     conversation/
     food/
+    instamart/
     reasoning/
     tracking/
     whatsapp/
@@ -148,6 +173,7 @@ src/
     confirmation/
     conversation/
     food/
+    instamart/
     reasoning/
     shared/
     swiggy/

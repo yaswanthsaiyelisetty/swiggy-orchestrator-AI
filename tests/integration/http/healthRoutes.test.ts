@@ -48,6 +48,13 @@ describe("health routes", () => {
       orderPlacementCapInr: 1_000,
       paymentMethod: "COD"
     });
+    assert.deepEqual(body.instamart, {
+      implemented: true,
+      phase: 7,
+      checkoutCapInr: 1_000,
+      minimumOrderInr: 99,
+      paymentMethod: "Cash"
+    });
     assert.ok(Array.isArray(body.modules));
   });
 

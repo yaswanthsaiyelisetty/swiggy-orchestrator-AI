@@ -234,7 +234,7 @@ export class SwiggyOAuthService {
       throw new DomainError({
         code: "SWIGGY_OAUTH_TOKEN_MISSING",
         category: "authentication",
-        message: "User must connect their Swiggy account before Food actions.",
+        message: "User must connect their Swiggy account before Swiggy commerce actions.",
         severity: "warn",
         correlationId: undefined
       });

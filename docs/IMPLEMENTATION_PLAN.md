@@ -8,7 +8,7 @@
 - Repository root inventory
 - Git tracked files inventory
 
-Observed repository state after Phase 6 Food domain implementation:
+Observed repository state after Phase 7 Instamart domain implementation:
 
 - TypeScript package scaffold exists (`package.json`, `package-lock.json`, `tsconfig.json`)
 - Source module boundaries exist under `src/`
@@ -37,36 +37,39 @@ Observed repository state after Phase 6 Food domain implementation:
 - Food MCP gateway orchestration exists
 - Food service handles saved addresses, restaurant/menu discovery, cart updates, coupons, confirmation, COD placement, and tracking
 - Food HTTP routes are mounted behind Swiggy OAuth token checks
-- Runtime commerce integrations for Instamart and Dineout are not implemented
+- Instamart MCP gateway orchestration exists
+- Instamart service handles saved addresses, address create/delete consent, product discovery, go-to items, cart updates, coupons, payment-option checks, confirmation, Cash checkout, uncertain-checkout recovery, and tracking
+- Instamart HTTP routes are mounted behind Swiggy OAuth token checks
+- Runtime commerce integration for Dineout is not implemented
 
 ### 1.2 Existing functionality
 
 | File path | Module responsibility | Current status | Dependencies | README alignment | Modification required |
 |---|---|---|---|---|---|
 | `README.md` | Product + architecture specification | Present and comprehensive | N/A | High-level aligned with Swiggy Builders Club model | Minor future corrections only when factual contradictions are discovered |
-| `src/` | Phase 1 foundation + Phase 2 conversation core + Phase 3 WhatsApp webhook foundation + Phase 4 Gemini reasoning foundation + Phase 5 OAuth/MCP infrastructure foundation + Phase 6 Food domain implementation | Present | Node.js, TypeScript, Express, Zod, Pino, Google Gen AI SDK | Aligned with Phase 1 through Phase 6 scope | Continue with Phase 7 Instamart domain implementation |
-| `tests/` | Baseline unit and integration checks | Present | Node built-in test runner | Aligned with Phase 1 through Phase 6 acceptance criteria | Expand by phase |
+| `src/` | Phase 1 foundation + Phase 2 conversation core + Phase 3 WhatsApp webhook foundation + Phase 4 Gemini reasoning foundation + Phase 5 OAuth/MCP infrastructure foundation + Phase 6 Food domain implementation + Phase 7 Instamart domain implementation | Present | Node.js, TypeScript, Express, Zod, Pino, Google Gen AI SDK | Aligned with Phase 1 through Phase 7 scope | Continue with Phase 8 Dineout domain implementation |
+| `tests/` | Baseline unit and integration checks | Present | Node built-in test runner | Aligned with Phase 1 through Phase 7 acceptance criteria | Expand by phase |
 
 ### 1.3 Missing functionality
 
-Everything below is required by the README but still not implemented after Phase 6:
+Everything below is required by the README but still not implemented after Phase 7:
 
-- Domain-specific Instamart/Dineout MCP gateway orchestration
+- Domain-specific Dineout MCP gateway orchestration
 - Production persistence adapters
-- Full transaction guard integration for Instamart checkout, Dineout booking, and cross-domain flows
+- Full transaction guard integration for Dineout booking and cross-domain flows
 - CI
 - Tracing, metrics, and production observability
 
 ### 1.4 Incorrect functionality
 
-Current codebase contains no commerce runtime code, so the following were not found:
+Current codebase contains no known incorrect commerce runtime implementation, and the following were not found:
 
 - Hard-coded commerce data in code
 - Mock/live mixing issues in code
 - Invented tools in code
 - Incorrect OAuth code assumptions
 - Exposed runtime secrets in code
-- Controller/business-logic boundary violations
+- Controller/business-logic boundary violations in implemented Food or Instamart routes
 - Broken imports/dead runtime code
 
 Documentation-only risk to track:
@@ -87,17 +90,17 @@ Documentation-only risk to track:
 
 ### 2.1 Inventory summary
 
-- Runtime modules: Phase 1 bootstrapping, Phase 2 conversation core, Phase 3 WhatsApp webhook foundation, Phase 4 Gemini reasoning foundation, Phase 5 OAuth/MCP infrastructure foundation
-- API endpoints: `/healthz`, `/readyz`, `/webhooks/whatsapp`, `/oauth/swiggy/connect`, `/oauth/swiggy/callback`, `/oauth/swiggy/status`, `/oauth/swiggy/reauth`, `/oauth/swiggy/logout`
-- Data models: shared domain names, runtime modes, safe error envelopes, conversation states, session context, pending actions, dedup records, normalized WhatsApp inbound/status/outbound messages, reasoning domains/actions/entities/safety output, OAuth state/token records, Swiggy MCP tool registry
-- Tests: config, error envelope, health/readiness integration, state transitions, session lifecycle, confirmation service, dedup, in-memory session store, webhook verification, signature validation, payload parsing, outbound client request construction, reasoning schema, prompt-injection, service fallback, Gemini adapter request construction, OAuth PKCE/service/routes/storage, MCP allowlist/client behavior
+- Runtime modules: Phase 1 bootstrapping, Phase 2 conversation core, Phase 3 WhatsApp webhook foundation, Phase 4 Gemini reasoning foundation, Phase 5 OAuth/MCP infrastructure foundation, Phase 6 Food domain implementation, Phase 7 Instamart domain implementation
+- API endpoints: `/healthz`, `/readyz`, `/webhooks/whatsapp`, `/oauth/swiggy/connect`, `/oauth/swiggy/callback`, `/oauth/swiggy/status`, `/oauth/swiggy/reauth`, `/oauth/swiggy/logout`, `/food/*`, `/instamart/*`
+- Data models: shared domain names, runtime modes, safe error envelopes, conversation states, session context, pending actions, dedup records, normalized WhatsApp inbound/status/outbound messages, reasoning domains/actions/entities/safety output, OAuth state/token records, Swiggy MCP tool registry, Food policies, Instamart policies
+- Tests: config, error envelope, health/readiness integration, state transitions, session lifecycle, confirmation service, dedup, in-memory session store, webhook verification, signature validation, payload parsing, outbound client request construction, reasoning schema, prompt-injection, service fallback, Gemini adapter request construction, OAuth PKCE/service/routes/storage, MCP allowlist/client behavior, Food services/gateway/routes, Instamart services/gateway/routes
 - Scripts/tasks: build, dev, start, test, typecheck/lint, format
 - Environment schema: present with safe defaults and transaction gating
 
 ### 2.2 Immediate implication
 
-The repository now has a working shared foundation and the first Food commerce vertical.
-The safest next step is to reuse the same confirmation, MCP, and recovery patterns for Instamart before adding Dineout or cross-domain orchestration.
+The repository now has a working shared foundation plus the Food and Instamart commerce verticals.
+The safest next step is to reuse the same confirmation, MCP, and recovery patterns for Dineout before adding cross-domain orchestration.
 
 ---
 
@@ -110,12 +113,12 @@ The safest next step is to reuse the same confirmation, MCP, and recovery patter
 | Gemini reasoning service | Yes | Phase 4 foundation | Validated schema, prompt hardening, fallback output, and Gemini adapter boundary implemented |
 | OAuth 2.1 + PKCE | Yes | Phase 5 foundation | Connect/callback/status/reauth/logout routes, PKCE state validation, and token storage boundary implemented |
 | Dynamic client registration flow support | Yes | Phase 5 foundation | OAuth provider adapter can register a public PKCE client when no client id is configured |
-| MCP connectivity (Food/IM/Dineout) | Yes | Phase 5 foundation + Phase 6 Food gateway | Shared JSON-RPC client routes to allowlisted tools only; Instamart and Dineout domain flows are not implemented |
+| MCP connectivity (Food/IM/Dineout) | Yes | Phase 5 foundation + Phase 6 Food gateway + Phase 7 Instamart gateway | Shared JSON-RPC client routes to allowlisted tools only; Dineout domain flow is not implemented |
 | Food end-to-end flow | Yes | Phase 6 implemented | Saved addresses, `OPEN` restaurant filtering, menu search, cart/coupon review, explicit confirmation, COD placement, uncertain-placement recovery, and tracking are implemented at service/HTTP boundaries |
-| Instamart end-to-end flow | Yes | No | Critical gap |
+| Instamart end-to-end flow | Yes | Phase 7 implemented | Address flows, product search/go-to items, variant/`spinId` cart updates, coupon review, payment-option checks, explicit confirmation, Cash checkout, uncertain-checkout recovery, and tracking are implemented at service/HTTP boundaries |
 | Dineout booking flow | Yes | No | Critical gap |
 | Multi-domain orchestration | Yes | No | Critical gap |
-| Safe order controls | Yes | Food implemented; other destructive domains pending | Food enforces explicit confirmation, cart snapshot refresh, INR 1000 cap, COD-only placement, no blind retry, and tracking throttle |
+| Safe order controls | Yes | Food and Instamart implemented; Dineout pending | Food enforces explicit confirmation, cart snapshot refresh, INR 1000 cap, COD-only placement, no blind retry, and tracking throttle. Instamart enforces explicit confirmation, cart snapshot refresh, INR 99 minimum, INR 1000 cap, Cash payment option, no blind retry, and tracking throttle |
 | Observability/retry/idempotency policy | Yes | No | Critical gap |
 | Testing and mode gating | Yes | Partial | Build/test/typecheck/format/audit and runtime safety flags implemented; CI pending |
 
@@ -127,7 +130,7 @@ The safest next step is to reuse the same confirmation, MCP, and recovery patter
 2. **Auth model**: OAuth 2.1 + PKCE with Dynamic Client Registration behavior consistent with Swiggy docs.
 3. **No static API keys** for Swiggy MCP auth.
 4. **Product scope** covers Food, Instamart, and Dineout; implementation remains incremental.
-5. **Food-first implementation** prioritized; Instamart, Dineout, and multi-domain orchestration are planned core modules sequenced later.
+5. **Food-first, Instamart-second implementation** prioritized; Dineout and multi-domain orchestration are planned core modules sequenced later.
 6. **Modes required**:
    - mock mode (test/dev only),
    - live-read mode,
@@ -436,7 +439,7 @@ Must-enforce rules:
 ### End-to-end tests
 
 - Food flow through cart review and confirmation
-- Instamart flow through cart review and checkout confirmation when Phase 7 begins
+- Instamart flow through cart review and checkout confirmation
 - Dineout flow through slot confirmation and booking status when Phase 8 begins
 - multi-domain flow with independent confirmations when Phase 9 begins
 - disabled destructive path in safe modes
@@ -527,15 +530,17 @@ Must-enforce rules:
 
 ### Phase 7 - Instamart Domain Implementation
 
-- begin only after Food flow stabilization
-- address resolution and optional address creation flow
-- product search and `your_go_to_items`
-- variant/`spinId` selection
-- cart update/review
-- minimum-order/serviceability handling
-- checkout confirmation
-- non-idempotent `checkout` recovery
-- Instamart tracking limits
+- address resolution and optional address creation flow implemented
+- address deletion consent implemented
+- product search and `your_go_to_items` implemented
+- variant/`spinId` selection implemented
+- cart update/review and clear-cart consent implemented
+- coupon listing/application implemented
+- payment-option lookup implemented
+- INR 99 minimum-order, INR 1000 cap, and Cash payment guard implemented
+- checkout confirmation implemented
+- non-idempotent `checkout` recovery implemented
+- Instamart tracking limits implemented
 
 ### Phase 8 - Dineout Domain Implementation
 
@@ -589,7 +594,7 @@ Must-enforce rules:
 2. No live Swiggy OAuth redirect URI/client configuration is committed in repo.
 3. Unknown transaction permissions for staging/prototype environment.
 4. External permissions for live Food placement, Instamart checkout, and Dineout booking are not yet confirmed.
-5. Instamart, Dineout, and multi-domain Swiggy MCP flow orchestration remain future phases.
+5. Dineout and multi-domain Swiggy MCP flow orchestration remain future phases.
 
 ---
 
@@ -604,12 +609,12 @@ Must-enforce rules:
 
 ---
 
-## Recommended First Implementation Phase (after plan approval)
+## Recommended Next Implementation Phase
 
-**Phase 1 - Repository Foundation**
+**Phase 8 - Dineout Domain Implementation**
 
 Rationale:
 
-- Establishes deterministic safety scaffolding before commerce operations.
-- Minimizes rework risk for auth, MCP, and state orchestration layers.
-- Enables immediate testability and controlled progression to the Food module first, followed by Instamart, Dineout, and multi-domain orchestration.
+- Reuses the same confirmation, MCP gateway, recovery, and route patterns proven by Food and Instamart.
+- Completes the third single-domain commerce vertical before multi-domain orchestration.
+- Keeps booking confirmation and non-idempotent booking recovery scoped before compound request handling.

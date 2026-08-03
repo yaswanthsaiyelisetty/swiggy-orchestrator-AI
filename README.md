@@ -4,7 +4,7 @@ Authoritative engineering specification for a WhatsApp-first AI agent built on S
 
 Swiggy AI Concierge for WhatsApp is a conversational commerce assistant that lets users order food, buy groceries, and reserve restaurant tables through WhatsApp. It uses Gemini for natural-language understanding and Swiggy MCP as the authoritative commerce layer across Food, Instamart, and Dineout.
 
-The product architecture supports all three Swiggy MCP domains. Development is incremental: the shared platform and Food journey are implemented first, followed by Instamart, Dineout, and cross-domain orchestration.
+The product architecture supports all three Swiggy MCP domains. Development is incremental: the shared platform, Food journey, and Instamart journey are implemented first, followed by Dineout and cross-domain orchestration.
 
 ## Table of Contents
 
@@ -101,7 +101,7 @@ The user should feel they are chatting with an assistant, not operating an app m
 
 ### Implementation sequence
 
-The Phase 1 repository foundation, Phase 2 core conversation framework, Phase 3 WhatsApp webhook foundation, Phase 4 Gemini reasoning foundation, Phase 5 OAuth/MCP infrastructure foundation, and Phase 6 Food domain implementation are implemented. Instamart, Dineout, and multi-domain orchestration remain the next planned commerce modules.
+The Phase 1 repository foundation, Phase 2 core conversation framework, Phase 3 WhatsApp webhook foundation, Phase 4 Gemini reasoning foundation, Phase 5 OAuth/MCP infrastructure foundation, Phase 6 Food domain implementation, and Phase 7 Instamart domain implementation are implemented. Dineout and multi-domain orchestration remain the next planned commerce modules.
 
 | Module | Product role | Status |
 |---|---|---|
@@ -111,7 +111,7 @@ The Phase 1 repository foundation, Phase 2 core conversation framework, Phase 3 
 | Gemini reasoning foundation | Required intent/entity layer | Phase 4 schema and adapter foundation implemented |
 | Swiggy OAuth + shared MCP foundation | Required auth/tool transport layer | Phase 5 implemented |
 | Food domain | First complete commerce module | Phase 6 implemented |
-| Instamart domain | Planned core product module | Planned after Food; not implemented |
+| Instamart domain | Second complete commerce module | Phase 7 implemented |
 | Dineout domain | Planned core product module | Planned after Instamart; not implemented |
 | Multi-domain orchestration | Planned product capability | Planned after individual domain flows are stable |
 | Voice, multilingual speech, group ordering, collaborative carts, proactive recommendations, autonomous event planning | Enhancements beyond core domain implementation | Future enhancement |
@@ -150,6 +150,7 @@ This repository must stay aligned with Swiggy Builders Club source-of-truth docu
 |---|---|
 | **Verified** | Confirmed from official Swiggy Builders Club docs |
 | **Inferred (Project Architecture)** | Design choice for this project, not claimed as Swiggy platform behavior |
+| **Implemented Core Module** | Part of this product scope and implemented in this repository |
 | **Planned Core Module** | Part of this product scope, but not implemented yet |
 | **Future Enhancement** | Beyond the planned Food, Instamart, Dineout, and multi-domain core |
 
@@ -158,7 +159,7 @@ This repository must stay aligned with Swiggy Builders Club source-of-truth docu
 | Area | Status | Notes / Source |
 |---|---|---|
 | Server count and endpoint mapping (`food`, `im`, `dineout`) | **Verified** | Builders Reference index |
-| Tool counts (14 / 13 / 8) and names | **Verified** | Per-server reference pages |
+| Endpoint and allowlisted tool-name mapping | **Verified** | Per-server reference pages; implementation allowlists are maintained in `src/domain/swiggy/mcpTools.ts` |
 | OAuth 2.1 + PKCE | **Verified** | Authenticate |
 | Dynamic Client Registration | **Verified** | Authenticate (`POST /auth/register`) |
 | No static API key model | **Verified** | Build an agent |
@@ -168,7 +169,7 @@ This repository must stay aligned with Swiggy Builders Club source-of-truth docu
 | Non-idempotent order placement tools | **Verified** | Ship to production |
 | WhatsApp interaction model and conversation state machine | **Inferred (Project Architecture)** | Product/backend design |
 | Gemini reasoning role | **Inferred (Project Architecture)** | Model choice; not Swiggy requirement |
-| Food, Instamart, Dineout product scope | **Planned Core Module** | Product decision; implementation is phased |
+| Food, Instamart, Dineout product scope | **Implemented Core Module** | Product decision; Food and Instamart implemented, Dineout remains planned |
 | Cross-sell/group/proactive memory features | **Future Enhancement** | Not asserted as shipped platform features |
 
 ### Correction policy
@@ -415,16 +416,16 @@ Examples:
 
 Swiggy MCP consists of independent servers:
 
-- Food: `https://mcp.swiggy.com/food` (14 tools)
-- Instamart: `https://mcp.swiggy.com/im` (13 tools)
-- Dineout: `https://mcp.swiggy.com/dineout` (8 tools)
+- Food: `https://mcp.swiggy.com/food`
+- Instamart: `https://mcp.swiggy.com/im`
+- Dineout: `https://mcp.swiggy.com/dineout`
 
 The orchestrator coordinates these servers; it does not merge or replace them.
 
-> Validation status: **Verified** for endpoints, counts, and tool names.
+> Validation status: **Verified** for endpoints and documented tool names. Tool counts can shift as Swiggy docs add or reorganize reference pages, so the code-level source of truth is the per-domain allowlist.
 > Source: Builders Club Reference pages.
 
-### Food MCP tools (14)
+### Food MCP tools
 
 | Tool | Primary use |
 |---|---|
@@ -443,7 +444,7 @@ The orchestrator coordinates these servers; it does not merge or replace them.
 | `get_food_order_details` | Fetch details for one food order |
 | `report_error` | Prepare support error report |
 
-### Instamart MCP tools (13)
+### Instamart MCP tools
 
 | Tool | Primary use |
 |---|---|
@@ -455,13 +456,16 @@ The orchestrator coordinates these servers; it does not merge or replace them.
 | `update_cart` | Replace/update Instamart cart |
 | `get_cart` | Read Instamart cart |
 | `clear_cart` | Empty Instamart cart |
+| `list_coupons` | Fetch available Instamart coupons |
+| `apply_coupon` | Apply selected Instamart coupon |
+| `get_payment_options` | Fetch live Instamart payment options |
 | `checkout` | Place Instamart order |
 | `track_order` | Track Instamart order |
 | `get_orders` | Retrieve order list/history |
 | `get_order_details` | Retrieve one order details |
 | `report_error` | Prepare support error report |
 
-### Dineout MCP tools (8)
+### Dineout MCP tools
 
 | Tool | Primary use |
 |---|---|
@@ -479,7 +483,7 @@ The orchestrator coordinates these servers; it does not merge or replace them.
 | Journey | Typical chain |
 |---|---|
 | Food | `get_addresses -> search_restaurants -> get_restaurant_menu/search_menu -> update_food_cart -> get_food_cart -> fetch_food_coupons -> apply_food_coupon -> place_food_order -> track_food_order` |
-| Instamart | `get_addresses -> search_products/your_go_to_items -> update_cart -> get_cart -> checkout -> track_order` |
+| Instamart | `get_addresses -> search_products/your_go_to_items -> update_cart -> get_cart -> list_coupons/apply_coupon -> get_payment_options -> checkout -> track_order` |
 | Dineout | `get_saved_locations -> search_restaurants_dineout -> get_restaurant_details -> get_available_slots -> book_table -> get_booking_status` |
 
 > Validation status: tool chain examples are **Inferred (Project Architecture)** and guided by official recipe pages; sequence may vary by user intent.
@@ -629,12 +633,12 @@ Personalization should improve UX without violating privacy constraints.
 | Capability | Status |
 |---|---|
 | Food discovery and ordering | Phase 6 implemented |
-| Instamart grocery ordering | Planned core module; implemented after Food |
+| Instamart grocery ordering | Phase 7 implemented |
 | Dineout table booking | Planned core module; implemented after Instamart |
-| Order and delivery tracking | Food tracking implemented; other domains planned |
-| Address and location handling | Food saved-address resolution implemented; shared expansion planned |
-| Cart management | Food cart/coupon review implemented; Instamart planned; Dineout uses booking state |
-| User confirmation | Shared confirmation service and Food order confirmation implemented |
+| Order and delivery tracking | Food and Instamart tracking implemented; Dineout booking status planned |
+| Address and location handling | Food saved-address and Instamart address flows implemented; Dineout saved-location flow planned |
+| Cart management | Food cart/coupon review and Instamart cart/coupon review implemented; Dineout uses booking state |
+| User confirmation | Shared confirmation service, Food order confirmation, and Instamart checkout confirmation implemented |
 | WhatsApp interaction | Phase 3 webhook foundation implemented; Gemini-backed turn orchestration planned |
 | Multi-domain orchestration | Planned after individual domain flows are reliable |
 | Voice-note ordering | Future enhancement |
@@ -783,7 +787,7 @@ For `place_food_order`, `checkout`, and `book_table`:
 
 ### Current repository state
 
-This repository now has a Phase 1 TypeScript foundation, Phase 2 core conversation framework, Phase 3 WhatsApp webhook foundation, Phase 4 Gemini reasoning foundation, Phase 5 OAuth/MCP infrastructure foundation, and Phase 6 Food domain implementation: package scripts, strict compiler settings, environment validation, structured logging, HTTP bootstrapping, health/readiness endpoints, typed conversation states, transition validation, pending-action confirmation contracts, duplicate-message protection, session lifecycle helpers, WhatsApp webhook verification, raw-body signature validation, inbound text/interactive parsing, outbound message client contracts, Gemini intent/entity schemas, prompt-injection detection, a schema-constrained Gemini adapter boundary, OAuth PKCE helpers, OAuth state and token stores, Swiggy connect/callback/status/reauth/logout routes, a shared JSON-RPC MCP client, per-domain MCP tool allowlists, Food MCP gateway orchestration, Food cart/confirmation policies, Food HTTP routes, in-memory test repositories, and baseline tests. Instamart, Dineout, full WhatsApp turn orchestration, production persistence, and production observability remain planned.
+This repository now has a Phase 1 TypeScript foundation, Phase 2 core conversation framework, Phase 3 WhatsApp webhook foundation, Phase 4 Gemini reasoning foundation, Phase 5 OAuth/MCP infrastructure foundation, Phase 6 Food domain implementation, and Phase 7 Instamart domain implementation: package scripts, strict compiler settings, environment validation, structured logging, HTTP bootstrapping, health/readiness endpoints, typed conversation states, transition validation, pending-action confirmation contracts, duplicate-message protection, session lifecycle helpers, WhatsApp webhook verification, raw-body signature validation, inbound text/interactive parsing, outbound message client contracts, Gemini intent/entity schemas, prompt-injection detection, a schema-constrained Gemini adapter boundary, OAuth PKCE helpers, OAuth state and token stores, Swiggy connect/callback/status/reauth/logout routes, a shared JSON-RPC MCP client, per-domain MCP tool allowlists, Food and Instamart MCP gateway orchestration, Food and Instamart cart/confirmation policies, Food and Instamart HTTP routes, in-memory test repositories, and baseline tests. Dineout, full WhatsApp turn orchestration, production persistence, and production observability remain planned.
 
 ### Target directory architecture
 
@@ -886,9 +890,9 @@ swiggy/
 
 ### Phase 7: Instamart Domain Implementation
 
-- grocery discovery and variant selection
-- Instamart cart review
-- checkout confirmation and tracking flow
+- grocery discovery and variant/`spinId` selection implemented
+- Instamart cart review, clear-cart consent, coupon review, and coupon application implemented
+- explicit checkout confirmation, INR 99 minimum, INR 1000 cap, Cash payment-option guard, non-idempotent checkout recovery, and tracking throttle implemented
 
 ### Phase 8: Dineout Domain Implementation
 
@@ -948,7 +952,7 @@ swiggy/
 3. Added explicit Dynamic Client Registration requirements (`POST /auth/register`).
 4. Added explicit v1.0 auth caveat: refresh-token issuance not wired; re-auth on 401.
 5. Marked tool-chain ordering and conversational flows as **Inferred (Project Architecture)** unless strictly platform-defined.
-6. Clarified that Food, Instamart, Dineout, and multi-domain orchestration are planned core modules, while voice, group, proactive, and autonomous workflows remain **Future Enhancement**.
+6. Clarified that Food and Instamart are implemented core modules, Dineout and multi-domain orchestration are planned core modules, and voice, group, proactive, and autonomous workflows remain **Future Enhancement**.
 
 ---
 
