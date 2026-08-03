@@ -7,6 +7,13 @@ export interface SwiggyMcpEndpoints {
   dineout: string;
 }
 
+export interface SwiggyOAuthEndpoints {
+  authorizationUrl: string;
+  tokenUrl: string;
+  registerUrl: string;
+  logoutUrl: string;
+}
+
 export function getSwiggyMcpEndpoints(config: AppConfig): SwiggyMcpEndpoints {
   return {
     food: config.swiggy.foodUrl,
@@ -20,4 +27,15 @@ export function getEndpointForDomain(
   domain: CommerceDomain
 ): string {
   return endpoints[domain];
+}
+
+export function getSwiggyOAuthEndpoints(config: AppConfig): SwiggyOAuthEndpoints {
+  const baseUrl = config.swiggy.mcpBaseUrl.replace(/\/+$/, "");
+
+  return {
+    authorizationUrl: `${baseUrl}/auth/authorize`,
+    tokenUrl: `${baseUrl}/auth/token`,
+    registerUrl: `${baseUrl}/auth/register`,
+    logoutUrl: `${baseUrl}/auth/logout`
+  };
 }

@@ -1,15 +1,19 @@
 # Application Source
 
-This module contains the Phase 1 runtime foundation and Phase 2 core conversation framework for
-Swiggy AI Concierge. It establishes configuration loading, logging, HTTP bootstrapping, health
-checks, error envelopes, typed conversation states, transition validation, pending confirmations,
-duplicate-message protection, session lifecycle helpers, and named module boundaries for the later
-Food, Instamart, Dineout, WhatsApp, Gemini, OAuth, and MCP work.
+This module contains the Phase 1 runtime foundation, Phase 2 core conversation framework, Phase
+3 WhatsApp webhook foundation, Phase 4 Gemini reasoning foundation, and Phase 5 OAuth/MCP
+infrastructure foundation for Swiggy AI Concierge. It establishes configuration loading,
+logging, HTTP bootstrapping, health checks, error envelopes, typed conversation states, transition
+validation, pending confirmations, duplicate-message protection, session lifecycle helpers,
+WhatsApp webhook verification, raw-body signature validation, inbound message parsing, outbound
+message contracts, Gemini intent/entity validation, prompt-injection checks, a Gemini SDK adapter
+boundary, OAuth PKCE routes and stores, a shared Swiggy MCP client, domain tool allowlists, and
+named module boundaries for the later Food, Instamart, and Dineout commerce work.
 
 ## Overview
 
-The source tree is a modular monolith. Phase 2 intentionally avoids live WhatsApp, Gemini, Swiggy
-MCP, OAuth, checkout, order placement, booking, and tracking behavior.
+The source tree is a modular monolith. Phase 5 implements OAuth/MCP infrastructure only and still
+avoids checkout, order placement, booking, and tracking behavior.
 
 ## Core Responsibilities
 
@@ -21,14 +25,26 @@ MCP, OAuth, checkout, order placement, booking, and tracking behavior.
 - Validate state transitions and confirmation-bound destructive transitions.
 - Provide session expiration helpers, duplicate-message protection, pending-action stores, and
   confirmation service contracts.
+- Verify WhatsApp webhook challenge requests.
+- Validate WhatsApp webhook signatures using the raw request body when an app secret is configured.
+- Normalize inbound WhatsApp text, interactive, and status payloads.
+- Provide a WhatsApp outbound text client boundary and Cloud API adapter.
+- Validate Gemini reasoning output for domain classification, entity extraction, safety, and
+  clarification behavior.
+- Detect prompt-injection patterns before model invocation.
+- Provide a Gemini model-client boundary with a no-op local fallback when `GEMINI_API_KEY` is absent.
+- Start and complete Swiggy OAuth PKCE linking with one-time state validation.
+- Store Swiggy token metadata behind a token-store boundary.
+- Provide Swiggy OAuth status, reauth, and logout endpoints.
+- Route shared MCP JSON-RPC `tools/call` requests only through domain allowlists.
 - Preserve clear folder boundaries for future application and infrastructure modules.
 
 ## Non-Responsibilities
 
-- No Swiggy MCP tool calls.
-- No WhatsApp webhook processing.
-- No Gemini prompt or model invocation.
-- No OAuth token exchange or persistence.
+- No domain-level Swiggy MCP commerce orchestration.
+- No Gemini-backed WhatsApp turn processing.
+- No raw MCP tool execution from Gemini output.
+- No production OAuth token persistence adapter.
 - No cart, checkout, order, or booking execution.
 
 ## Dependencies
@@ -36,6 +52,7 @@ MCP, OAuth, checkout, order placement, booking, and tracking behavior.
 Runtime dependencies:
 
 - `express` for the HTTP app.
+- `@google/genai` for the Gemini adapter boundary.
 - `zod` for environment validation.
 - `pino` and `pino-http` for structured logs.
 
@@ -58,6 +75,13 @@ The server defaults to `APP_PORT=3000` and exposes:
 
 - `GET /healthz`
 - `GET /readyz`
+- `GET /oauth/swiggy/connect`
+- `GET /oauth/swiggy/callback`
+- `GET /oauth/swiggy/status`
+- `GET /oauth/swiggy/reauth`
+- `POST /oauth/swiggy/logout`
+- `GET /webhooks/whatsapp`
+- `POST /webhooks/whatsapp`
 
 ## Public API Overview
 
@@ -73,6 +97,16 @@ The server defaults to `APP_PORT=3000` and exposes:
 | `PendingActionConfirmationService` | Issues, validates, and consumes confirmation-bound pending actions. |
 | `MessageDeduplicator` | Claims message IDs and blocks duplicates within a TTL. |
 | `destructiveOperationsEnabled()` | Evaluates runtime mode plus safety flags. |
+| `parseWhatsAppWebhookPayload()` | Normalizes Meta webhook payloads into typed inbound/status events. |
+| `createWhatsAppSignature()` | Computes `X-Hub-Signature-256` values for verification/tests. |
+| `validateWhatsAppSignature()` | Verifies signed webhook payloads. |
+| `GeminiReasoningService` | Builds schema-constrained reasoning prompts and validates model proposals. |
+| `parseReasoningOutput()` | Validates Gemini output against the strict Phase 4 schema. |
+| `detectPromptInjection()` | Flags user text that attempts instruction override, raw tool execution, or credential exfiltration. |
+| `SwiggyOAuthService` | Starts PKCE auth, validates callbacks, stores token refs, reports status, and logs out. |
+| `createPkcePair()` | Generates OAuth PKCE verifier/challenge pairs. |
+| `SwiggyMcpClient` | Calls allowlisted Swiggy MCP tools through JSON-RPC. |
+| `isAllowedSwiggyMcpTool()` | Checks per-domain Swiggy MCP allowlists. |
 | `getSwiggyMcpEndpoints()` | Returns configured domain MCP endpoints. |
 
 ## Directory Structure
@@ -83,20 +117,28 @@ src/
     authentication/
     commerce/
     conversation/
+    reasoning/
     tracking/
+    whatsapp/
   bootstrap/
   config/
   domain/
     confirmation/
     conversation/
+    reasoning/
     shared/
+    swiggy/
     users/
   infrastructure/
+    gemini/
     observability/
     persistence/
+    security/
     swiggy/
+    whatsapp/
   transport/
     http/
+    whatsapp/
 ```
 
 ## Related Documents

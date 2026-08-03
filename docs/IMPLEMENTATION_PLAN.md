@@ -8,7 +8,7 @@
 - Repository root inventory
 - Git tracked files inventory
 
-Observed repository state after Phase 2 core conversation framework:
+Observed repository state after Phase 5 OAuth/MCP infrastructure foundation:
 
 - TypeScript package scaffold exists (`package.json`, `package-lock.json`, `tsconfig.json`)
 - Source module boundaries exist under `src/`
@@ -20,6 +20,20 @@ Observed repository state after Phase 2 core conversation framework:
 - Session lifecycle and expiration helpers exist
 - Pending-action confirmation service contracts exist
 - Duplicate-message protection exists
+- WhatsApp webhook GET verification exists
+- WhatsApp webhook POST signature validation exists
+- WhatsApp inbound text and interactive payload parsing exists
+- WhatsApp outbound text client contract and Cloud API adapter exist
+- Webhook route can produce a deterministic test response through the outbound port
+- Gemini reasoning output schema exists for Food, Instamart, Dineout, multi-domain, and unknown requests
+- Prompt-injection detection and prompt sanitization helpers exist
+- Gemini reasoning service validates model output and returns safe fallback clarification output on invalid responses
+- Google Gen AI SDK adapter boundary exists and requests JSON responses constrained by the Phase 4 schema
+- OAuth PKCE helper, one-time state store, token store, and token cipher boundary exist
+- Swiggy OAuth connect, callback, status, reauth, and logout routes exist
+- Swiggy OAuth provider adapter supports configured client id or dynamic public-client registration
+- Shared Swiggy MCP JSON-RPC client exists for `tools/call`
+- Food, Instamart, and Dineout MCP tool names are allowlisted by domain
 - Runtime commerce integrations are not implemented
 
 ### 1.2 Existing functionality
@@ -27,19 +41,15 @@ Observed repository state after Phase 2 core conversation framework:
 | File path | Module responsibility | Current status | Dependencies | README alignment | Modification required |
 |---|---|---|---|---|---|
 | `README.md` | Product + architecture specification | Present and comprehensive | N/A | High-level aligned with Swiggy Builders Club model | Minor future corrections only when factual contradictions are discovered |
-| `src/` | Phase 1 backend foundation + Phase 2 conversation core | Present | Node.js, TypeScript, Express, Zod, Pino | Aligned with Phase 1 and Phase 2 scope | Continue with Phase 3 WhatsApp integration |
-| `tests/` | Baseline unit and integration checks | Present | Node built-in test runner | Aligned with Phase 1 and Phase 2 acceptance criteria | Expand by phase |
+| `src/` | Phase 1 foundation + Phase 2 conversation core + Phase 3 WhatsApp webhook foundation + Phase 4 Gemini reasoning foundation + Phase 5 OAuth/MCP infrastructure foundation | Present | Node.js, TypeScript, Express, Zod, Pino, Google Gen AI SDK | Aligned with Phase 1 through Phase 5 scope | Continue with Phase 6 Food domain implementation |
+| `tests/` | Baseline unit and integration checks | Present | Node built-in test runner | Aligned with Phase 1 through Phase 5 acceptance criteria | Expand by phase |
 
 ### 1.3 Missing functionality
 
-Everything below is required by the README but still not implemented after Phase 2:
+Everything below is required by the README but still not implemented after Phase 5:
 
-- Webhook server
-- WhatsApp ingress/egress integration
-- Gemini reasoning layer
-- Swiggy OAuth PKCE integration
-- Swiggy MCP client integration
 - Food flow orchestration
+- Domain-specific Food/Instamart/Dineout MCP gateway orchestration
 - Production persistence adapters
 - Full transaction guard integration with real commerce tools
 - CI
@@ -75,10 +85,10 @@ Documentation-only risk to track:
 
 ### 2.1 Inventory summary
 
-- Runtime modules: Phase 1 bootstrapping and Phase 2 conversation core
-- API endpoints: `/healthz`, `/readyz`
-- Data models: shared domain names, runtime modes, safe error envelopes, conversation states, session context, pending actions, dedup records
-- Tests: config, error envelope, health/readiness integration, state transitions, session lifecycle, confirmation service, dedup, in-memory session store
+- Runtime modules: Phase 1 bootstrapping, Phase 2 conversation core, Phase 3 WhatsApp webhook foundation, Phase 4 Gemini reasoning foundation, Phase 5 OAuth/MCP infrastructure foundation
+- API endpoints: `/healthz`, `/readyz`, `/webhooks/whatsapp`, `/oauth/swiggy/connect`, `/oauth/swiggy/callback`, `/oauth/swiggy/status`, `/oauth/swiggy/reauth`, `/oauth/swiggy/logout`
+- Data models: shared domain names, runtime modes, safe error envelopes, conversation states, session context, pending actions, dedup records, normalized WhatsApp inbound/status/outbound messages, reasoning domains/actions/entities/safety output, OAuth state/token records, Swiggy MCP tool registry
+- Tests: config, error envelope, health/readiness integration, state transitions, session lifecycle, confirmation service, dedup, in-memory session store, webhook verification, signature validation, payload parsing, outbound client request construction, reasoning schema, prompt-injection, service fallback, Gemini adapter request construction, OAuth PKCE/service/routes/storage, MCP allowlist/client behavior
 - Scripts/tasks: build, dev, start, test, typecheck/lint, format
 - Environment schema: present with safe defaults and transaction gating
 
@@ -93,19 +103,19 @@ The safest next step is to establish foundation and safety boundaries before any
 
 | Capability area | Required by README | Implemented | Gap status |
 |---|---|---|---|
-| WhatsApp webhook integration | Yes | No | Critical gap |
-| Conversation state machine | Yes | No | Critical gap |
-| Gemini reasoning service | Yes | No | Critical gap |
-| OAuth 2.1 + PKCE | Yes | No | Critical gap |
-| Dynamic client registration flow support | Yes | No | Critical gap |
-| MCP connectivity (Food/IM/Dineout) | Yes | No | Critical gap |
+| WhatsApp webhook integration | Yes | Phase 3 foundation | Webhook verification, signature validation, parsing, deterministic outbound boundary implemented |
+| Conversation state machine | Yes | Phase 2 core | Typed states and transition validation implemented |
+| Gemini reasoning service | Yes | Phase 4 foundation | Validated schema, prompt hardening, fallback output, and Gemini adapter boundary implemented |
+| OAuth 2.1 + PKCE | Yes | Phase 5 foundation | Connect/callback/status/reauth/logout routes, PKCE state validation, and token storage boundary implemented |
+| Dynamic client registration flow support | Yes | Phase 5 foundation | OAuth provider adapter can register a public PKCE client when no client id is configured |
+| MCP connectivity (Food/IM/Dineout) | Yes | Phase 5 foundation | Shared JSON-RPC client routes to allowlisted tools only; domain flows are not implemented |
 | Food end-to-end flow | Yes | No | Critical gap |
 | Instamart end-to-end flow | Yes | No | Critical gap |
 | Dineout booking flow | Yes | No | Critical gap |
 | Multi-domain orchestration | Yes | No | Critical gap |
 | Safe order controls | Yes | No | Critical gap |
 | Observability/retry/idempotency policy | Yes | No | Critical gap |
-| Testing and mode gating | Yes | No | Critical gap |
+| Testing and mode gating | Yes | Partial | Build/test/typecheck/format/audit and runtime safety flags implemented; CI pending |
 
 ---
 
@@ -272,8 +282,12 @@ Required inventory (final names may evolve with implementation conventions):
 - `SWIGGY_MCP_FOOD_URL`
 - `SWIGGY_MCP_IM_URL`
 - `SWIGGY_MCP_DINEOUT_URL`
+- `SWIGGY_MCP_TIMEOUT_MS`
 - `SWIGGY_OAUTH_REDIRECT_URI`
 - `SWIGGY_OAUTH_SCOPES`
+- `SWIGGY_OAUTH_CLIENT_ID`
+- `SWIGGY_OAUTH_CLIENT_NAME`
+- `SWIGGY_OAUTH_STATE_TTL_SECONDS`
 
 ### Persistence / security
 
@@ -569,12 +583,11 @@ Must-enforce rules:
 
 ## 16) Known Blockers
 
-1. No existing runtime scaffold in repository.
-2. Missing environment/secrets templates.
-3. No WhatsApp cloud credentials currently configured in repo.
-4. No Swiggy OAuth redirect URI wiring yet.
-5. Unknown transaction permissions for staging/prototype environment.
-6. External permissions for live Food placement, Instamart checkout, and Dineout booking are not yet confirmed.
+1. No WhatsApp Cloud API credentials are configured in repo.
+2. No live Swiggy OAuth redirect URI/client configuration is committed in repo.
+3. Unknown transaction permissions for staging/prototype environment.
+4. External permissions for live Food placement, Instamart checkout, and Dineout booking are not yet confirmed.
+5. Domain-specific Swiggy MCP flow orchestration is still a future phase.
 
 ---
 

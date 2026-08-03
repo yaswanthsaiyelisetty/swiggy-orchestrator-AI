@@ -644,8 +644,11 @@ Gemini may propose only these high-level domains:
 - `INSTAMART`
 - `DINEOUT`
 - `MULTI_DOMAIN`
+- `UNKNOWN`
 
 For `MULTI_DOMAIN`, the backend splits the proposal into separate domain intents. Each execution step still belongs to exactly one validated MCP server and one allowlisted internal action.
+
+Phase 4 implements this as a strict Zod schema plus a Gemini adapter that requests JSON output with the same response schema. Malformed output, raw tool requests, and prompt-injection attempts fall back to safe clarification output.
 
 ## 11.2 Forbidden Gemini outputs (**PROJECT ARCHITECTURE**)
 
@@ -1040,13 +1043,13 @@ Long result handling:
 | Subsystem | Product role | Implementation status | Notes |
 |---|---|---|---|
 | Runtime foundation | Shared platform requirement | Phase 1 implemented | TypeScript scaffold, config validation, logging, health/readiness, baseline tests |
-| WhatsApp | Shared channel | Designed; not implemented | Text-first first, richer templates later |
-| Authentication | Shared Swiggy connection | Designed; not implemented | One OAuth session may cover domains where officially supported |
-| Gemini | Shared reasoning layer | Designed; not implemented | Domain proposal only; no raw tool execution |
+| WhatsApp | Shared channel | Phase 3 webhook foundation implemented | GET verification, POST signature validation, text/interactive parsing, outbound text client boundary |
+| Authentication | Shared Swiggy connection | Phase 5 foundation implemented | PKCE connect/callback/status/reauth/logout routes and token-store boundary exist |
+| Gemini | Shared reasoning layer | Phase 4 reasoning foundation implemented | Domain/action/entity proposal only; no raw tool execution |
 | Conversation engine | Shared orchestration | Phase 2 core implemented | Typed states, transition validator, session lifecycle, confirmations, dedup; no WhatsApp turn orchestration yet |
-| Food MCP | Planned core module | Planned first; not implemented | First end-to-end commerce vertical |
-| Instamart MCP | Planned core module | Planned after Food; not implemented | Uses independent cart and product variant flow |
-| Dineout MCP | Planned core module | Planned after Instamart; not implemented | Uses booking state and slots |
+| Food MCP | Planned core module | Shared Phase 5 MCP client implemented; domain flow not implemented | First end-to-end commerce vertical |
+| Instamart MCP | Planned core module | Shared Phase 5 MCP client implemented; domain flow not implemented | Uses independent cart and product variant flow |
+| Dineout MCP | Planned core module | Shared Phase 5 MCP client implemented; domain flow not implemented | Uses booking state and slots |
 | Multi-domain orchestration | Planned core capability | Planned after individual domains; not implemented | Separate confirmations per destructive action |
 | Personalization | Core-light, enhancement-heavy | Minimal hints planned; advanced memory future | Privacy-safe retention required |
 | Voice | Future enhancement | Not implemented | Voice-note and speech-specific contracts later |
@@ -1076,7 +1079,7 @@ Long result handling:
 | Food MCP Gateway | Swiggy Food integration | execute documented tools | typed tool requests | typed tool results | MCP transport | gateway interface | upstream errors/timeouts | token exposure | MVP | integration |
 | Instamart MCP Gateway | Swiggy Instamart integration | execute documented grocery tools | typed tool requests | typed tool results | MCP transport | gateway interface | stock/serviceability/upstream errors | token exposure, cart mix-ups | Planned core module | integration |
 | Dineout MCP Gateway | Swiggy Dineout integration | execute documented reservation tools | typed tool requests | typed tool results | MCP transport | gateway interface | slot/bookability/upstream errors | token exposure, booking replay | Planned core module | integration |
-| OAuth Service | auth connect/callback/logout | PKCE + state + token refs | auth requests/callbacks | auth status | OAuth client + token store | auth contract | state mismatch, token exchange failure | CSRF/token leakage | MVP | integration |
+| OAuth Service | auth connect/callback/status/reauth/logout | PKCE + state + token refs | auth requests/callbacks | auth status | OAuth client + token store | auth contract | state mismatch, token exchange failure | CSRF/token leakage | Implemented foundation | integration |
 | Transaction Guard | safety enforcement | confirmation and policy checks | plan + context | allowed/blocked | session+confirmation repos | guard contract | false positives/negatives | accidental destructive ops | MVP | unit |
 | Result Aggregator | normalize multi-step outcomes | map MCP responses safely | step results | user-safe outcome | mappers | aggregator contract | partial failures | leaking raw payload | MVP | unit |
 | WhatsApp Response Formatter | user message shaping | text/buttons/list formatting | normalized outcome | outgoing payload | none | formatter contract | formatting mismatch | leaking internal ids | MVP | unit |
@@ -1100,6 +1103,7 @@ src/
 â”‚   â””â”€â”€ whatsapp/
 â”œâ”€â”€ application/
 â”‚   â”œâ”€â”€ conversation/
+â”‚   â”œâ”€â”€ reasoning/
 â”‚   â”œâ”€â”€ authentication/
 â”‚   â”œâ”€â”€ commerce/
 â”‚   â””â”€â”€ tracking/
@@ -1107,6 +1111,8 @@ src/
 â”‚   â”œâ”€â”€ users/
 â”‚   â”œâ”€â”€ conversation/
 â”‚   â”œâ”€â”€ confirmation/
+â”‚   â”œâ”€â”€ reasoning/
+â”‚   â”œâ”€â”€ swiggy/
 â”‚   â””â”€â”€ shared/
 â””â”€â”€ infrastructure/
     â”œâ”€â”€ gemini/
@@ -1138,8 +1144,8 @@ Directory rules:
 | Phase 1 | Repository Foundation |
 | Phase 2 | Core Conversation Framework |
 | Phase 3 | WhatsApp Integration |
-| Phase 4 | Gemini Reasoning |
-| Phase 5 | Swiggy OAuth and Shared MCP Infrastructure |
+| Phase 4 | Gemini Reasoning foundation implemented |
+| Phase 5 | Swiggy OAuth and Shared MCP Infrastructure foundation implemented |
 | Phase 6 | Food Domain Implementation |
 | Phase 7 | Instamart Domain Implementation |
 | Phase 8 | Dineout Domain Implementation |

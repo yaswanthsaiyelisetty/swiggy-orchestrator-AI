@@ -49,6 +49,8 @@ const environmentSchema = z
     WA_PHONE_NUMBER_ID: z.string().optional(),
     WA_ACCESS_TOKEN: z.string().optional(),
     WA_API_VERSION: z.string().default("v20.0"),
+    WA_GRAPH_BASE_URL: z.string().url().default("https://graph.facebook.com"),
+    WA_WEBHOOK_DEDUP_TTL_SECONDS: z.coerce.number().int().positive().default(86_400),
 
     GEMINI_API_KEY: z.string().optional(),
     GEMINI_MODEL: z.string().default("gemini-2.5-flash"),
@@ -57,8 +59,12 @@ const environmentSchema = z
     SWIGGY_MCP_FOOD_URL: z.string().url().default("https://mcp.swiggy.com/food"),
     SWIGGY_MCP_IM_URL: z.string().url().default("https://mcp.swiggy.com/im"),
     SWIGGY_MCP_DINEOUT_URL: z.string().url().default("https://mcp.swiggy.com/dineout"),
+    SWIGGY_MCP_TIMEOUT_MS: z.coerce.number().int().positive().default(10_000),
     SWIGGY_OAUTH_REDIRECT_URI: optionalUrlSchema.optional(),
-    SWIGGY_OAUTH_SCOPES: z.string().default(""),
+    SWIGGY_OAUTH_SCOPES: z.string().default("mcp:tools"),
+    SWIGGY_OAUTH_CLIENT_ID: z.string().optional(),
+    SWIGGY_OAUTH_CLIENT_NAME: z.string().default("Swiggy AI Concierge"),
+    SWIGGY_OAUTH_STATE_TTL_SECONDS: z.coerce.number().int().positive().default(600),
 
     REDIS_URL: optionalUrlSchema.optional(),
     DB_URL: optionalUrlSchema.optional(),
@@ -116,6 +122,8 @@ export interface AppConfig {
     phoneNumberId: string | undefined;
     accessToken: string | undefined;
     apiVersion: string;
+    graphBaseUrl: string;
+    webhookDedupTtlSeconds: number;
   };
   gemini: {
     apiKey: string | undefined;
@@ -126,8 +134,12 @@ export interface AppConfig {
     foodUrl: string;
     instamartUrl: string;
     dineoutUrl: string;
+    mcpTimeoutMs: number;
     oauthRedirectUri: string | undefined;
     oauthScopes: string;
+    oauthClientId: string | undefined;
+    oauthClientName: string;
+    oauthStateTtlSeconds: number;
   };
   persistence: {
     redisUrl: string | undefined;
@@ -157,7 +169,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       appSecret: parsed.WA_APP_SECRET,
       phoneNumberId: parsed.WA_PHONE_NUMBER_ID,
       accessToken: parsed.WA_ACCESS_TOKEN,
-      apiVersion: parsed.WA_API_VERSION
+      apiVersion: parsed.WA_API_VERSION,
+      graphBaseUrl: parsed.WA_GRAPH_BASE_URL,
+      webhookDedupTtlSeconds: parsed.WA_WEBHOOK_DEDUP_TTL_SECONDS
     },
     gemini: {
       apiKey: parsed.GEMINI_API_KEY,
@@ -168,8 +182,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       foodUrl: parsed.SWIGGY_MCP_FOOD_URL,
       instamartUrl: parsed.SWIGGY_MCP_IM_URL,
       dineoutUrl: parsed.SWIGGY_MCP_DINEOUT_URL,
+      mcpTimeoutMs: parsed.SWIGGY_MCP_TIMEOUT_MS,
       oauthRedirectUri: parsed.SWIGGY_OAUTH_REDIRECT_URI,
-      oauthScopes: parsed.SWIGGY_OAUTH_SCOPES
+      oauthScopes: parsed.SWIGGY_OAUTH_SCOPES,
+      oauthClientId: parsed.SWIGGY_OAUTH_CLIENT_ID,
+      oauthClientName: parsed.SWIGGY_OAUTH_CLIENT_NAME,
+      oauthStateTtlSeconds: parsed.SWIGGY_OAUTH_STATE_TTL_SECONDS
     },
     persistence: {
       redisUrl: parsed.REDIS_URL,

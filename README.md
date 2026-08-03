@@ -101,12 +101,15 @@ The user should feel they are chatting with an assistant, not operating an app m
 
 ### Implementation sequence
 
-The Phase 1 repository foundation and Phase 2 core conversation framework are implemented. The first end-to-end commerce milestone remains Food, after WhatsApp, Gemini, OAuth, and MCP infrastructure phases are in place.
+The Phase 1 repository foundation, Phase 2 core conversation framework, Phase 3 WhatsApp webhook foundation, Phase 4 Gemini reasoning foundation, and Phase 5 OAuth/MCP infrastructure foundation are implemented. The first end-to-end commerce milestone remains Food in Phase 6.
 
 | Module | Product role | Status |
 |---|---|---|
 | Shared platform foundation | Required for all domains | Phase 1 foundation implemented |
 | Core conversation framework | Required for all domains | Phase 2 implemented |
+| WhatsApp channel foundation | Required channel integration | Phase 3 webhook foundation implemented |
+| Gemini reasoning foundation | Required intent/entity layer | Phase 4 schema and adapter foundation implemented |
+| Swiggy OAuth + shared MCP foundation | Required auth/tool transport layer | Phase 5 implemented |
 | Food domain | First complete commerce module | Planned first; not implemented |
 | Instamart domain | Planned core product module | Planned after Food; not implemented |
 | Dineout domain | Planned core product module | Planned after Instamart; not implemented |
@@ -134,7 +137,7 @@ This repository must stay aligned with Swiggy Builders Club source-of-truth docu
 |---|---|
 | WhatsApp | Communication surface only |
 | Backend Orchestrator | Sessioning, routing, tool orchestration, formatting |
-| Gemini | Intent parsing, entity extraction, tool planning, summarization |
+| Gemini | Intent parsing, entity extraction, high-level action proposals, summarization |
 | Swiggy MCP | Commerce execution and authoritative data |
 
 ---
@@ -308,7 +311,7 @@ sequenceDiagram
     B->>U: Connect Swiggy account (OAuth)
   else token present
     B->>G: Parse intent + extract entities
-    G-->>B: intent plan + tool chain
+    G-->>B: validated intent proposal
     B->>M: tools/call (search_restaurants)
     M-->>B: restaurants data
     B->>U: options + follow-up choices
@@ -342,7 +345,7 @@ Gemini is a reasoning layer, not an execution layer.
 1. Intent classification (food, grocery, dineout, tracking, mixed)
 2. Entity extraction (item, budget, location preference, party size, date/time)
 3. Context carry-forward ("same as yesterday", "use office")
-4. Tool selection plan generation
+4. High-level action proposal for backend planning
 5. Summarization and user-facing response drafting
 
 ### Gemini must never invent
@@ -356,22 +359,32 @@ Gemini is a reasoning layer, not an execution layer.
 
 All factual output must be grounded in current Swiggy MCP responses.
 
-### Intent planning output contract (internal)
+### Intent proposal output contract (internal)
 
 ```json
 {
   "intents": [
     {
-      "domain": "food",
-      "goal": "search_and_shortlist",
+      "domain": "FOOD",
+      "action": "SEARCH_OPTIONS",
+      "confidence": 0.88,
       "entities": {
         "query": "chicken biryani",
-        "budget_max": 300
+        "budgetMaxInr": 300
       },
-      "tool_chain": ["get_addresses", "search_restaurants", "search_menu"],
-      "requires_confirmation": false
+      "constraints": {
+        "sortPreference": "rating"
+      },
+      "clarificationRequired": false,
+      "confirmationRequired": false,
+      "userVisibleSummary": "Looking for chicken biryani under INR 300."
     }
-  ]
+  ],
+  "safety": {
+    "promptInjectionDetected": false,
+    "unsafeRequest": false
+  },
+  "responseDraft": "I can look for chicken biryani options."
 }
 ```
 
@@ -383,6 +396,7 @@ Gemini may propose one of these domains:
 - `INSTAMART`
 - `DINEOUT`
 - `MULTI_DOMAIN`
+- `UNKNOWN`
 
 The backend validates the proposal against the current conversation state and maps it to internal actions. Gemini and user text must never directly select raw MCP tool names.
 
@@ -769,7 +783,7 @@ For `place_food_order`, `checkout`, and `book_table`:
 
 ### Current repository state
 
-This repository now has a Phase 1 TypeScript foundation and Phase 2 core conversation framework: package scripts, strict compiler settings, environment validation, structured logging, HTTP bootstrapping, health/readiness endpoints, typed conversation states, transition validation, pending-action confirmation contracts, duplicate-message protection, session lifecycle helpers, in-memory test repositories, and baseline tests. Commerce behavior is still intentionally unimplemented.
+This repository now has a Phase 1 TypeScript foundation, Phase 2 core conversation framework, Phase 3 WhatsApp webhook foundation, Phase 4 Gemini reasoning foundation, and Phase 5 OAuth/MCP infrastructure foundation: package scripts, strict compiler settings, environment validation, structured logging, HTTP bootstrapping, health/readiness endpoints, typed conversation states, transition validation, pending-action confirmation contracts, duplicate-message protection, session lifecycle helpers, WhatsApp webhook verification, raw-body signature validation, inbound text/interactive parsing, outbound message client contracts, Gemini intent/entity schemas, prompt-injection detection, a schema-constrained Gemini adapter boundary, OAuth PKCE helpers, OAuth state and token stores, Swiggy connect/callback/status/reauth/logout routes, a shared JSON-RPC MCP client, per-domain MCP tool allowlists, in-memory test repositories, and baseline tests. Commerce behavior is still intentionally unimplemented.
 
 ### Target directory architecture
 
@@ -781,7 +795,7 @@ swiggy/
     transport/           # webhook/auth callback/health endpoints
     application/         # conversation orchestration and use cases
     domain/              # state models, policies, contracts, errors
-    infrastructure/      # adapters for Gemini, Swiggy MCP, WhatsApp, persistence
+    infrastructure/      # adapters for Gemini, Swiggy OAuth/MCP, WhatsApp, persistence, security
   tests/
     unit/
     integration/
@@ -859,10 +873,10 @@ swiggy/
 
 ### Phase 5: Swiggy OAuth and Shared MCP Infrastructure
 
-- implement OAuth PKCE flow
-- secure token storage and expiration handling
-- account linking/unlinking UX
-- shared MCP client and gateway interfaces
+- OAuth PKCE flow foundation implemented
+- OAuth state validation and token-expiry handling implemented
+- account linking/status/reauth/logout endpoints implemented
+- shared MCP JSON-RPC client and per-domain tool allowlists implemented
 
 ### Phase 6: Food Domain Implementation
 

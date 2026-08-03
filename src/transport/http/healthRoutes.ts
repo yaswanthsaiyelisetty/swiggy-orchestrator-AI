@@ -3,6 +3,7 @@ import { Router } from "express";
 import { COMMERCE_MODULE_BOUNDARIES } from "../../application/commerce/moduleBoundaries.js";
 import type { AppConfig } from "../../config/environment.js";
 import { destructiveOperationsEnabled } from "../../domain/shared/runtimeMode.js";
+import { listSwiggyMcpTools } from "../../domain/swiggy/mcpTools.js";
 import { getSwiggyMcpEndpoints } from "../../infrastructure/swiggy/endpoints.js";
 
 export function createHealthRouter(config: AppConfig): Router {
@@ -27,6 +28,31 @@ export function createHealthRouter(config: AppConfig): Router {
         enableBooking: config.safety.enableBooking
       }),
       swiggyEndpoints: getSwiggyMcpEndpoints(config),
+      whatsapp: {
+        webhookVerifyConfigured: Boolean(config.whatsapp.verifyToken),
+        signatureConfigured: Boolean(config.whatsapp.appSecret),
+        outboundConfigured: Boolean(config.whatsapp.phoneNumberId && config.whatsapp.accessToken)
+      },
+      gemini: {
+        configured: Boolean(config.gemini.apiKey),
+        model: config.gemini.model
+      },
+      oauth: {
+        redirectUriConfigured: Boolean(config.swiggy.oauthRedirectUri),
+        clientIdConfigured: Boolean(config.swiggy.oauthClientId),
+        dynamicClientRegistrationEnabled: !config.swiggy.oauthClientId,
+        scope: config.swiggy.oauthScopes,
+        stateTtlSeconds: config.swiggy.oauthStateTtlSeconds,
+        tokenEncryptionConfigured: Boolean(config.persistence.tokenEncryptionKey)
+      },
+      mcp: {
+        timeoutMs: config.swiggy.mcpTimeoutMs,
+        allowlistedTools: {
+          food: listSwiggyMcpTools("food").length,
+          instamart: listSwiggyMcpTools("instamart").length,
+          dineout: listSwiggyMcpTools("dineout").length
+        }
+      },
       modules: COMMERCE_MODULE_BOUNDARIES
     });
   });
